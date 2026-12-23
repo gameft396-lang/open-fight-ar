@@ -516,7 +516,7 @@ fun ArArenaScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFE2E8F0))
+            .background(Color(0xFF1E293B))
             .pointerInput(Unit) {
                 detectDragGestures { _, dragAmount ->
                     yawRad -= dragAmount.x * 0.003f
@@ -598,7 +598,7 @@ fun ArArenaScreen(
                 )
             }
 
-            val retColor = if (hitMarker) Color(0xFFDC2626) else if (ads) Color(0xFFD97706) else Color(0xFF0284C7)
+            val retColor = if (hitMarker) Color(0xFFDC2626) else if (ads) Color(0xFFD97706) else Color(0xFF22D3EE)
             val rad = if (ads) 24f else 34f
             drawCircle(retColor, rad, Offset(cx, cy), style = Stroke(3f))
             drawCircle(retColor, 4f, Offset(cx, cy))
@@ -627,21 +627,21 @@ fun ArArenaScreen(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xE6FFFFFF))
-                    .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(999.dp))
+                    .background(Color(0xCC0B1730))
+                    .border(1.dp, Color(0xFF164E63), RoundedCornerShape(999.dp))
                     .padding(horizontal = 14.dp, vertical = 8.dp)
             ) {
                 Text(
                     if (mode == "solo") "WAVE $soloWave  •  $soloScore PTS  •  $soloKills KILLS"
                     else "ROOM ${room?.code ?: ""}  •  ${remainingSec}s  •  K/D ${meInRoom?.kills ?: 0}/${meInRoom?.deaths ?: 0}",
-                    color = Color(0xFF0F172A),
+                    color = Color(0xFFF8FAFC),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
             Button(
                 onClick = { onExit(soloScore, soloKills, soloWave) },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xE6FFFFFF), contentColor = Color(0xFF0F172A)),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xCC0B1730), contentColor = Color(0xFFF8FAFC)),
             ) {
                 Icon(Icons.Default.Close, contentDescription = "Exit")
             }
@@ -693,15 +693,15 @@ fun ArArenaScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (active) Color(0xF2FFFBEB) else Color(0xE8FFFFFF))
-                            .border(1.dp, if (active) Color(0xFFD97706) else Color(0xFFCBD5E1), RoundedCornerShape(10.dp))
+                            .background(if (active) Color(0xCC33270A) else Color(0xCC0B1730))
+                            .border(1.dp, if (active) Color(0xFFD97706) else Color(0xFF164E63), RoundedCornerShape(10.dp))
                             .clickable(enabled = !isMe) { selectedTargetId = p.id }
                             .padding(8.dp),
                     ) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(
                                 "${p.name}${if (isMe) " (YOU)" else ""}",
-                                color = Color(0xFF0F172A),
+                                color = Color(0xFFF8FAFC),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
                             )
@@ -715,8 +715,8 @@ fun ArArenaScreen(
                         LinearProgressIndicator(
                             progress = { (p.health.toFloat() / p.maxHealth.coerceAtLeast(1)).coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth().padding(top = 3.dp).height(5.dp),
-                            color = if (isMe) Color(0xFF0284C7) else Color(0xFFDC2626),
-                            trackColor = Color(0xFFE2E8F0),
+                            color = if (isMe) Color(0xFF22D3EE) else Color(0xFFDC2626),
+                            trackColor = Color(0xFF1E293B),
                         )
                     }
                 }
@@ -770,20 +770,20 @@ fun ArArenaScreen(
                 modifier = Modifier
                     .width(175.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xE8FFFFFF))
-                    .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(14.dp))
+                    .background(Color(0xCC0B1730))
+                    .border(1.dp, Color(0xFF164E63), RoundedCornerShape(14.dp))
                     .padding(10.dp)
             ) {
-                Text("MY HEALTH $currentHp/$maxHp", color = Color(0xFF0F172A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("MY HEALTH $currentHp/$maxHp", color = Color(0xFFF8FAFC), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 LinearProgressIndicator(
                     progress = { (currentHp.toFloat() / maxHp.coerceAtLeast(1)).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     color = Color(0xFF10B981),
-                    trackColor = Color(0xFFE2E8F0),
+                    trackColor = Color(0xFF1E293B),
                 )
                 Text(
                     if (reloading) "${weapon.name}: RELOADING..." else "${weapon.name}: $ammo/${stats.magSize}",
-                    color = Color(0xFF0284C7),
+                    color = Color(0xFF22D3EE),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -793,8 +793,8 @@ fun ArArenaScreen(
                 Button(
                     onClick = { ads = !ads },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (ads) Color(0xFFFACC15) else Color(0xE8FFFFFF),
-                        contentColor = Color(0xFF0F172A),
+                        containerColor = if (ads) Color(0xFFFACC15) else Color(0xCC0B1730),
+                        contentColor = Color(0xFFF8FAFC),
                     ),
                 ) {
                     Icon(Icons.Default.GpsFixed, contentDescription = "Aim")
@@ -803,8 +803,8 @@ fun ArArenaScreen(
                     onClick = { triggerReload() },
                     enabled = !reloading,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xE8FFFFFF),
-                        contentColor = Color(0xFF0F172A),
+                        containerColor = Color(0xCC0B1730),
+                        contentColor = Color(0xFFF8FAFC),
                     ),
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = "Reload", modifier = Modifier.size(16.dp))
@@ -827,8 +827,8 @@ fun ArArenaScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xE8FFFFFF),
-                        contentColor = Color(0xFF0284C7),
+                        containerColor = Color(0xCC0B1730),
+                        contentColor = Color(0xFF22D3EE),
                     ),
                 ) {
                     Icon(Icons.Default.Shield, contentDescription = "Tech")
@@ -886,15 +886,15 @@ fun ArArenaScreen(
                     .align(Alignment.Center)
                     .padding(24.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xF5FFFFFF))
+                    .background(Color(0xE60B1730))
                     .border(2.dp, accent, RoundedCornerShape(18.dp))
                     .padding(24.dp),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(who, color = accent, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                     Spacer(Modifier.height(6.dp))
-                    Text(title, color = Color(0xFF0F172A), fontWeight = FontWeight.Black, fontSize = 24.sp)
-                    Text("Respawning...", color = Color(0xFF475569), fontSize = 12.sp)
+                    Text(title, color = Color(0xFFF8FAFC), fontWeight = FontWeight.Black, fontSize = 24.sp)
+                    Text("Respawning...", color = Color(0xFF94A3B8), fontSize = 12.sp)
                 }
             }
         }
@@ -905,13 +905,13 @@ fun ArArenaScreen(
                     .align(Alignment.Center)
                     .padding(24.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xF5FFFFFF))
+                    .background(Color(0xE60B1730))
                     .border(2.dp, Color(0xFFDC2626), RoundedCornerShape(18.dp))
                     .padding(24.dp),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("WAVE $soloWave COMPLETE", color = Color(0xFF0F172A), fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                    Text("Score: $soloScore • Kills: $soloKills", color = Color(0xFF475569), fontSize = 13.sp)
+                    Text("WAVE $soloWave COMPLETE", color = Color(0xFFF8FAFC), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    Text("Score: $soloScore • Kills: $soloKills", color = Color(0xFF94A3B8), fontSize = 13.sp)
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = { onExit(soloScore, soloKills, soloWave) }) {
                         Text("Claim Coins & Save Score")

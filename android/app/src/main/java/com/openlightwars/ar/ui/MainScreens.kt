@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -79,13 +80,15 @@ import com.openlightwars.ar.update.UpdateCheckerDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val LightBg = Color(0xFFF1F5F9)
-private val LightCard = Color(0xFFFFFFFF)
-private val LightBorder = Color(0xFFCBD5E1)
-private val TextPrimary = Color(0xFF0F172A)
-private val TextMuted = Color(0xFF475569)
-private val AccentBlue = Color(0xFF0284C7)
-private val GoldCoin = Color(0xFFD97706)
+// Premium dark-navy neon theme (ChatGPT Main Menu reference, Part 1)
+private val LightBg = Color(0xFF050B1A)
+private val LightCard = Color(0xFF0B1730)
+private val LightBorder = Color(0xFF164E63)
+private val TextPrimary = Color(0xFFF8FAFC)
+private val TextMuted = Color(0xFF94A3B8)
+private val AccentBlue = Color(0xFF22D3EE)
+private val NeonEmerald = Color(0xFF10E07A)
+private val GoldCoin = Color(0xFFFBBF24)
 
 @Composable
 fun OpenLightWarsApp() {
@@ -105,6 +108,20 @@ fun OpenLightWarsApp() {
     var lastEvent by remember { mutableStateOf<ServerEvent?>(null) }
     var leaderboard by remember { mutableStateOf<List<LeaderboardEntry>>(emptyList()) }
     var arenaMode by remember { mutableStateOf<String?>(null) }
+    var showSplash by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { delay(1600); showSplash = false }
+    if (showSplash) {
+        Box(Modifier.fillMaxSize().background(LightBg), contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.ic_launcher_foreground), "Open Fight", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("OPEN FIGHT", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 38.sp, letterSpacing = 3.sp)
+                Text("AR LASER TAG ARENA", color = NeonEmerald, fontWeight = FontWeight.Bold, letterSpacing = 4.sp, fontSize = 12.sp)
+                Spacer(Modifier.height(16.dp))
+                LinearProgressIndicator(color = NeonEmerald, trackColor = Color(0xFF1E293B))
+            }
+        }
+        return
+    }
 
     // Auto-update: popup when a newer GitHub Release exists.
     UpdateCheckerDialog()
@@ -248,12 +265,13 @@ fun OpenLightWarsApp() {
         return
     }
 
+    val bn = profile.language == "bn"
     val navItems = listOf(
-        "Play" to Icons.Default.PlayArrow,
-        "Gunsmith" to Icons.Default.Build,
-        "Chests" to Icons.Default.CardGiftcard,
-        "Ranks" to Icons.Default.Leaderboard,
-        "Settings" to Icons.Default.Settings,
+        (if (bn) "খেলুন" else "Play") to Icons.Default.PlayArrow,
+        (if (bn) "বন্দুক" else "Gunsmith") to Icons.Default.Build,
+        (if (bn) "বাক্স" else "Chests") to Icons.Default.CardGiftcard,
+        (if (bn) "র‍্যাংক" else "Ranks") to Icons.Default.Leaderboard,
+        (if (bn) "সেটিংস" else "Settings") to Icons.Default.Settings,
     )
 
     Scaffold(
@@ -268,10 +286,10 @@ fun OpenLightWarsApp() {
                             Icon(
                                 icon,
                                 contentDescription = label,
-                                tint = if (tab == idx) AccentBlue else TextMuted,
+                                tint = if (tab == idx) NeonEmerald else TextMuted,
                             )
                         },
-                        label = { Text(label, fontSize = 11.sp, color = if (tab == idx) AccentBlue else TextMuted) },
+                        label = { Text(label, fontSize = 11.sp, color = if (tab == idx) NeonEmerald else TextMuted) },
                     )
                 }
             }
@@ -291,7 +309,8 @@ fun OpenLightWarsApp() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
-                    Text("OPEN FIGHT", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                    Text("OPEN FIGHT", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 26.sp, letterSpacing = 2.sp)
+                    Text("AR LASER TAG ARENA", color = NeonEmerald, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 3.sp)
                     Text(
                         "Tier ${SpecEngine.xpToTier(profile.xp)} • ${profile.xp} XP • ${profile.coins} COINS",
                         color = GoldCoin,
@@ -305,6 +324,30 @@ fun OpenLightWarsApp() {
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                 )
+            }
+
+            if (tab == 0) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(210.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .border(1.dp, NeonEmerald.copy(alpha = 0.55f), RoundedCornerShape(24.dp)),
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_launcher_foreground),
+                        contentDescription = "Open Fight laser blaster",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(listOf(Color.Transparent, LightBg.copy(alpha = 0.88f)))
+                        )
+                    )
+                    Column(modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+                        Text("YOUR PHONE. YOUR BLASTER.", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                        Text("Solo drones • Squad rooms • 23 guns", color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
 
             when (tab) {
@@ -396,8 +439,13 @@ private fun PlayTab(
         Text("SOLO AR DRONE & BOSS WAVES", color = AccentBlue, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         Text("Battle 5 drone types + 11 bosses in your room to earn Coins & XP.", color = TextMuted, fontSize = 13.sp)
         Spacer(Modifier.height(4.dp))
-        Button(onClick = onLaunchSolo, modifier = Modifier.fillMaxWidth()) {
-            Text("Launch Solo AR")
+        Button(
+            onClick = onLaunchSolo,
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = NeonEmerald, contentColor = Color(0xFF04150B)),
+        ) {
+            Text("▶  PLAY SOLO AR", fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 1.sp)
         }
     }
 
@@ -498,7 +546,7 @@ private fun GunsmithTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFFE2E8F0))
+                .background(Color(0xFF1E293B))
                 .padding(8.dp),
         ) {
             GunPreviewCanvas(
@@ -614,7 +662,7 @@ private fun GunsmithTab(
                     onUpdateProfile(profile.copy(selectedAttachments = nextMap))
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (eq) AccentBlue else Color(0xFFE2E8F0),
+                    containerColor = if (eq) AccentBlue else Color(0xFF1E293B),
                     contentColor = if (eq) Color.White else TextPrimary,
                 ),
                 modifier = Modifier.fillMaxWidth(),
@@ -636,7 +684,7 @@ private fun StatBar(label: String, value: Float, max: Float) {
             progress = { (value / max).coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().height(5.dp),
             color = AccentBlue,
-            trackColor = Color(0xFFE2E8F0),
+            trackColor = Color(0xFF1E293B),
         )
     }
 }
@@ -665,7 +713,7 @@ private fun DropsTab(
                     .fillMaxWidth()
                     .scale(scaleAnim)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFFEF3C7))
+                    .background(Color(0xFF33270A))
                     .border(1.dp, GoldCoin, RoundedCornerShape(12.dp))
                     .padding(14.dp),
                 contentAlignment = Alignment.Center,
@@ -783,6 +831,13 @@ private fun SettingsTab(
     )
 
     CardBox {
+        Text(if (profile.language == "bn") "ভাষা / Language" else "Language / ভাষা", color = TextPrimary, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = profile.language == "bn", onClick = { onUpdateProfile(profile.copy(language = "bn")) }, label = { Text("🇧🇩 বাংলা") })
+            FilterChip(selected = profile.language == "en", onClick = { onUpdateProfile(profile.copy(language = "en")) }, label = { Text("🇬🇧 English") })
+        }
+    }
+    CardBox {
         Text("Operator & Server", color = TextPrimary, fontWeight = FontWeight.Bold)
         OutlinedTextField(
             value = profile.playerName,
@@ -876,10 +931,10 @@ private fun CardBox(content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(LightCard)
-            .border(1.dp, LightBorder, RoundedCornerShape(16.dp))
-            .padding(14.dp),
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF10233F), LightCard)))
+            .border(1.dp, AccentBlue.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         content()

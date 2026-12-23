@@ -45,6 +45,7 @@ data class PlayerProfile(
     val jerseyRgb: RgbColor = RgbColor(56, 189, 248),
     val hideFlashes: Boolean = false,
     val hapticsEnabled: Boolean = true,
+    val language: String = "en",
 )
 
 object ProfileStore {
