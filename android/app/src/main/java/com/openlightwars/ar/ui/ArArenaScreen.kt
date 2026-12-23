@@ -12,6 +12,7 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,7 +63,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -70,6 +74,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.offset
+import com.openlightwars.ar.R
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -187,6 +196,12 @@ fun ArArenaScreen(
     var estimatedDistMeters by remember { mutableFloatStateOf(6.0f) }
     var centerRgb by remember { mutableStateOf(RgbColor(56, 189, 248)) }
     var laserTracerActive by remember { mutableStateOf(false) }
+    var shotFxAt by remember { mutableLongStateOf(0L) }
+    var hitFxAt by remember { mutableLongStateOf(0L) }
+    var scorePopup by remember { mutableStateOf<String?>(null) }
+    var recoil by remember { mutableFloatStateOf(0f) }
+    var fxTick by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) { while (true) { fxTick = System.currentTimeMillis(); delay(50L) } }
 
     var ammo by remember { mutableIntStateOf(stats.magSize) }
     var reloading by remember { mutableStateOf(false) }
@@ -451,10 +466,13 @@ fun ArArenaScreen(
             weaponId = weapon.id,
             suppressed = attachmentIds.contains("muzzle_supp"),
         )
+        shotFxAt = now
+        recoil = 1f
         scope.launch {
             laserTracerActive = true
-            delay(85)
+            delay(120)
             laserTracerActive = false
+            recoil = 0f
         }
         if (ammo == 0 && mode == "solo" && spec.rules.autoReloadOnEmpty) {
             triggerReload()
@@ -470,6 +488,7 @@ fun ArArenaScreen(
                 val dmg = stats.damage * stats.burst
                 val nextHp = (target.hp - dmg).coerceAtLeast(0)
                 audio.playHitMarker()
+                hitFxAt = System.currentTimeMillis()
                 scope.launch {
                     hitMarker = true
                     damagePopupText = "-$dmg HP"
@@ -479,6 +498,8 @@ fun ArArenaScreen(
                     damagePopupText = null
                 }
                 if (nextHp == 0) {
+                    scorePopup = "+${target.score}"
+                    scope.launch { delay(900); scorePopup = null }
                     soloScore += target.score
                     soloKills += 1
                     drones.removeAt(hitIdx)
@@ -561,59 +582,148 @@ fun ArArenaScreen(
             )
         }
 
-        // AR Drones + Crosshair + Tracer Canvas
+        // AR Drones + Crosshair + Shooting FX Canvas
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cx = size.width / 2f
             val cy = size.height / 2f
-            val fovScale = if (ads) size.width * 1.15f else size.width * 0.85f
+            val fovScale = if (ads) size.width * 1.25f else size.width * 0.85f
+            val nowMs = fxTick
+            val beamColor = parseHexColor(weapon.accent)
 
             if (mode == "solo") {
                 for (d in drones) {
                     val dYaw = normalizeAngleRad(d.angleRad - yawRad)
                     val dx = dYaw * fovScale
                     val dy = (d.pitchOffset - pitchRad) * fovScale
+                    val bob = sin(nowMs * 0.004f + d.id.hashCode()) * 8f
                     val sx = cx + dx
-                    val sy = cy - dy
-                    val r = ((if (d.isBoss) 86f else 52f) * (4.5f / d.distanceMeters)).coerceIn(26f, 115f)
+                    val sy = cy - dy + bob
+                    val r = ((if (d.isBoss) 92f else 56f) * (4.5f / d.distanceMeters)).coerceIn(28f, 125f)
 
-                    drawCircle(d.color.copy(alpha = 0.28f), r * 1.35f, Offset(sx, sy))
-                    drawCircle(Color(0xFF0F172A), r, Offset(sx, sy))
-                    drawCircle(d.color, r, Offset(sx, sy), style = Stroke(width = 5f))
-                    drawCircle(d.color, r * 0.35f, Offset(sx, sy))
-
+                    // glow + shadow
+                    drawCircle(d.color.copy(alpha = 0.22f), r * 1.5f, Offset(sx, sy))
+                    drawOval(Color.Black.copy(alpha = 0.35f), Offset(sx - r * 0.8f, sy + r * 1.15f), androidx.compose.ui.geometry.Size(r * 1.6f, r * 0.32f))
+                    // rotor arms + spinning rotors
+                    val spin = (nowMs % 360L) / 360f * 6.283f
+                    for (side in listOf(-1f, 1f)) {
+                        val rx = sx + side * r * 1.25f
+                        val ry = sy - r * 0.55f
+                        drawLine(Color(0xFF1E293B), Offset(sx, sy - r * 0.2f), Offset(rx, ry), r * 0.16f, StrokeCap.Round)
+                        drawCircle(Color(0xFF0F172A), r * 0.30f, Offset(rx, ry))
+                        for (k in 0..2) {
+                            val a = spin + k * 2.094f
+                            drawLine(d.color.copy(alpha = 0.85f), Offset(rx, ry),
+                                Offset(rx + cos(a) * r * 0.42f, ry + sin(a) * r * 0.14f), 5f, StrokeCap.Round)
+                        }
+                        drawCircle(d.color, r * 0.09f, Offset(rx, ry))
+                    }
+                    // body
+                    drawOval(
+                        brush = Brush.verticalGradient(listOf(Color(0xFF334155), Color(0xFF0B1220))),
+                        topLeft = Offset(sx - r, sy - r * 0.72f),
+                        size = androidx.compose.ui.geometry.Size(r * 2f, r * 1.44f),
+                    )
+                    drawOval(d.color, Offset(sx - r, sy - r * 0.72f), androidx.compose.ui.geometry.Size(r * 2f, r * 1.44f), style = Stroke(4f))
+                    // armour plates
+                    drawArc(d.color.copy(alpha = 0.5f), 200f, 140f, false, Offset(sx - r * 0.8f, sy - r * 0.6f), androidx.compose.ui.geometry.Size(r * 1.6f, r * 1.2f), style = Stroke(6f))
+                    // glowing eye
+                    drawCircle(d.color.copy(alpha = 0.35f), r * 0.42f, Offset(sx, sy))
+                    drawCircle(d.color, r * 0.26f, Offset(sx, sy))
+                    drawCircle(Color.White, r * 0.10f, Offset(sx - r * 0.07f, sy - r * 0.07f))
+                    drawCircle(Color(0xFF0F172A), r * 0.07f, Offset(sx, sy))
+                    // side lights
+                    drawCircle(beamColor, r * 0.08f, Offset(sx - r * 0.72f, sy + r * 0.25f))
+                    drawCircle(beamColor, r * 0.08f, Offset(sx + r * 0.72f, sy + r * 0.25f))
+                    if (d.isBoss) {
+                        for (k in -2..2) {
+                            val bx = sx + k * r * 0.34f
+                            val spike = Path().apply {
+                                moveTo(bx - r * 0.13f, sy - r * 0.62f)
+                                lineTo(bx, sy - r * 1.12f)
+                                lineTo(bx + r * 0.13f, sy - r * 0.62f)
+                                close()
+                            }
+                            drawPath(spike, Color(0xFFF59E0B))
+                        }
+                    }
+                    // HP bar
                     val barW = r * 2f
                     val hpFrac = (d.hp.toFloat() / d.maxHp).coerceIn(0f, 1f)
-                    drawRect(Color(0xFF1E293B), Offset(sx - r, sy - r - 18f), androidx.compose.ui.geometry.Size(barW, 8f))
-                    drawRect(d.color, Offset(sx - r, sy - r - 18f), androidx.compose.ui.geometry.Size(barW * hpFrac, 8f))
+                    drawRoundRect(Color(0xCC0B1730), Offset(sx - r, sy - r - 26f), androidx.compose.ui.geometry.Size(barW, 11f), androidx.compose.ui.geometry.CornerRadius(6f))
+                    drawRoundRect(if (hpFrac > 0.35f) Color(0xFF10B981) else Color(0xFFDC2626), Offset(sx - r, sy - r - 26f), androidx.compose.ui.geometry.Size(barW * hpFrac, 11f), androidx.compose.ui.geometry.CornerRadius(6f))
                 }
             }
 
-            if (laserTracerActive) {
-                val beamColor = parseHexColor(weapon.accent)
-                drawLine(
-                    color = beamColor,
-                    start = Offset(size.width * 0.78f, size.height * 0.74f),
-                    end = Offset(cx, cy),
-                    strokeWidth = 7f,
-                )
+            // Laser beam + muzzle flash
+            val shotAge = nowMs - shotFxAt
+            if (laserTracerActive || shotAge in 0..140) {
+                val muzzle = if (ads) Offset(cx, cy + size.height * 0.16f) else Offset(size.width * 0.80f, size.height * 0.72f)
+                drawLine(beamColor.copy(alpha = 0.30f), muzzle, Offset(cx, cy), 20f, StrokeCap.Round)
+                drawLine(beamColor.copy(alpha = 0.75f), muzzle, Offset(cx, cy), 9f, StrokeCap.Round)
+                drawLine(Color.White, muzzle, Offset(cx, cy), 3.5f, StrokeCap.Round)
+                // muzzle flash star
+                val fr = 46f * (1f - (shotAge.coerceIn(0, 140) / 140f) * 0.5f)
+                drawCircle(Color(0xFFFFF7CC).copy(alpha = 0.9f), fr * 0.45f, muzzle)
+                drawCircle(beamColor.copy(alpha = 0.55f), fr * 0.8f, muzzle)
+                for (k in 0..7) {
+                    val a = k * 0.785f + 0.4f
+                    drawLine(Color(0xFFFDE68A), muzzle, Offset(muzzle.x + cos(a) * fr, muzzle.y + sin(a) * fr), 6f, StrokeCap.Round)
+                }
             }
 
-            val retColor = if (hitMarker) Color(0xFFDC2626) else if (ads) Color(0xFFD97706) else Color(0xFF22D3EE)
-            val rad = if (ads) 24f else 34f
-            drawCircle(retColor, rad, Offset(cx, cy), style = Stroke(3f))
-            drawCircle(retColor, 4f, Offset(cx, cy))
+            // Spark burst on hit
+            val hitAge = nowMs - hitFxAt
+            if (hitAge in 0..320) {
+                val t = hitAge / 320f
+                for (k in 0..13) {
+                    val a = k * 0.449f
+                    val dist = 24f + t * 95f
+                    val sx2 = cx + cos(a) * dist
+                    val sy2 = cy + sin(a) * dist + t * t * 42f
+                    drawCircle(if (k % 3 == 0) Color.White else Color(0xFFF59E0B), (6f * (1f - t)).coerceAtLeast(1.5f), Offset(sx2, sy2))
+                }
+                drawCircle(Color(0xFFF59E0B).copy(alpha = 0.5f * (1f - t)), 30f + t * 60f, Offset(cx, cy), style = Stroke(4f))
+            }
+
+            // Crosshair / ADS iron sight
+            if (ads) {
+                // dark vignette ring + iron sight post
+                drawCircle(Color.Black.copy(alpha = 0.45f), size.width * 0.42f, Offset(cx, cy), style = Stroke(size.width * 0.30f))
+                drawCircle(Color(0xFF0F172A), size.width * 0.30f, Offset(cx, cy), style = Stroke(10f))
+                drawLine(Color(0xFF0F172A), Offset(cx, cy + size.height * 0.10f), Offset(cx, cy + 14f), 9f, StrokeCap.Round)
+                drawCircle(Color(0xFF10B981), 7f, Offset(cx, cy))
+                drawLine(Color(0xFF10B981), Offset(cx - 46f, cy), Offset(cx - 16f, cy), 4f, StrokeCap.Round)
+                drawLine(Color(0xFF10B981), Offset(cx + 16f, cy), Offset(cx + 46f, cy), 4f, StrokeCap.Round)
+            } else {
+                val retColor = if (hitMarker) Color(0xFFDC2626) else Color(0xFF22D3EE)
+                val gap = 14f + recoil * 12f
+                val len = 26f
+                drawCircle(retColor.copy(alpha = 0.85f), 36f + recoil * 8f, Offset(cx, cy), style = Stroke(3f))
+                drawLine(retColor, Offset(cx, cy - gap - len), Offset(cx, cy - gap), 4f, StrokeCap.Round)
+                drawLine(retColor, Offset(cx, cy + gap), Offset(cx, cy + gap + len), 4f, StrokeCap.Round)
+                drawLine(retColor, Offset(cx - gap - len, cy), Offset(cx - gap, cy), 4f, StrokeCap.Round)
+                drawLine(retColor, Offset(cx + gap, cy), Offset(cx + gap + len, cy), 4f, StrokeCap.Round)
+                drawCircle(Color.White, 3.5f, Offset(cx, cy))
+            }
+            // Hit marker X
+            if (hitMarker) {
+                val d0 = 20f; val d1 = 40f
+                for ((sx3, sy3) in listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f)) {
+                    drawLine(Color(0xFFDC2626), Offset(cx + sx3 * d0, cy + sy3 * d0), Offset(cx + sx3 * d1, cy + sy3 * d1), 6f, StrokeCap.Round)
+                }
+            }
         }
 
-        // First-person Blaster Viewmodel
-        GunPreviewCanvas(
-            weapon = weapon,
-            attachments = attachmentIds,
-            skin = skin,
+        // First-person blaster viewmodel (realistic render, recoil kick)
+        Image(
+            painter = painterResource(id = R.drawable.ic_launcher_foreground),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 12.dp, bottom = 115.dp)
-                .size(width = 200.dp, height = 110.dp),
-            reloadProgress = reloadProgress,
+                .align(if (ads) Alignment.BottomCenter else Alignment.BottomEnd)
+                .offset(x = if (ads) 0.dp else 30.dp, y = (if (ads) 90 else 40).dp + (recoil * 14).dp)
+                .size(width = if (ads) 300.dp else 330.dp, height = if (ads) 300.dp else 330.dp)
+                .alpha(0.97f),
         )
 
         // Top HUD
@@ -737,6 +847,27 @@ fun ArArenaScreen(
             }
         }
 
+        scorePopup?.let { txt ->
+            Text(
+                txt,
+                color = Color(0xFFFACC15),
+                fontWeight = FontWeight.Black,
+                fontSize = 30.sp,
+                modifier = Modifier.align(Alignment.Center).padding(bottom = 150.dp),
+            )
+        }
+        if (!reloading && ammo == 0) {
+            Text("NO AMMO — RELOAD!", color = Color(0xFFDC2626), fontWeight = FontWeight.Black, fontSize = 24.sp,
+                modifier = Modifier.align(Alignment.Center).padding(top = 110.dp))
+        } else if (!reloading && ammo <= (stats.magSize / 4).coerceAtLeast(2)) {
+            Text("LOW AMMO", color = Color(0xFFF59E0B), fontWeight = FontWeight.Black, fontSize = 20.sp,
+                modifier = Modifier.align(Alignment.Center).padding(top = 110.dp))
+        }
+        if (reloading) {
+            Text("RELOADING...", color = Color(0xFF22D3EE), fontWeight = FontWeight.Black, fontSize = 20.sp,
+                modifier = Modifier.align(Alignment.Center).padding(top = 110.dp))
+        }
+
         // Safety Guard Alerts
         Column(
             modifier = Modifier
@@ -755,6 +886,18 @@ fun ArArenaScreen(
                 GuardBadge("PERSON GUARD: Aim away from real people in Solo mode", Color(0xFFF59E0B))
             }
             bannerText?.let { GuardBadge(it, Color(0xFF38BDF8)) }
+        }
+
+        // Big ammo counter (right)
+        Column(
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp, bottom = 190.dp)
+                .clip(RoundedCornerShape(14.dp)).background(Color(0xCC0B1730))
+                .border(1.dp, Color(0xFF164E63), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("$ammo", color = if (ammo == 0) Color(0xFFDC2626) else Color(0xFFF8FAFC), fontWeight = FontWeight.Black, fontSize = 34.sp)
+            Text("/ ${stats.magSize}", color = Color(0xFF94A3B8), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(weapon.name.uppercase(), color = Color(0xFF22D3EE), fontWeight = FontWeight.Bold, fontSize = 10.sp)
         }
 
         // Bottom Controls
@@ -790,14 +933,17 @@ fun ArArenaScreen(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(
-                    onClick = { ads = !ads },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (ads) Color(0xFFFACC15) else Color(0xCC0B1730),
-                        contentColor = Color(0xFFF8FAFC),
-                    ),
+                Box(
+                    modifier = Modifier.size(76.dp).clip(CircleShape)
+                        .background(if (ads) Color(0xFFFACC15) else Color(0xB30B1730))
+                        .border(2.dp, if (ads) Color(0xFFFDE68A) else Color(0xFF22D3EE), CircleShape)
+                        .clickable { ads = !ads },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Default.GpsFixed, contentDescription = "Aim")
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.GpsFixed, contentDescription = "Aim", tint = if (ads) Color.Black else Color.White, modifier = Modifier.size(26.dp))
+                        Text("AIM", color = if (ads) Color.Black else Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                    }
                 }
                 Button(
                     onClick = { triggerReload() },
@@ -835,9 +981,9 @@ fun ArArenaScreen(
                 }
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
+                        .size(92.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFDC2626))
+                        .background(Brush.radialGradient(listOf(Color(0xFFEF4444), Color(0xFF991B1B))))
                         .border(2.dp, Color(0xFFFECACA), CircleShape)
                         .pointerInput(weapon.id, stats.minFireIntervalMs, stats.burst) {
                             awaitEachGesture {
@@ -874,7 +1020,10 @@ fun ArArenaScreen(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Default.Whatshot, contentDescription = "Fire", tint = Color.White, modifier = Modifier.size(30.dp))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.Whatshot, contentDescription = "Fire", tint = Color.White, modifier = Modifier.size(28.dp))
+                        Text("FIRE", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                    }
                 }
             }
         }
@@ -921,7 +1070,15 @@ fun ArArenaScreen(
         }
 
         if (damageFlash && !hideFlashes) {
-            Box(Modifier.fillMaxSize().border(14.dp, Color(0xAADC2626)))
+            Canvas(Modifier.fillMaxSize()) {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.Transparent, Color.Transparent, Color(0xCCDC2626)),
+                        center = center,
+                        radius = size.maxDimension * 0.72f,
+                    ),
+                )
+            }
         }
         if (flashBlind && !hideFlashes) {
             Box(Modifier.fillMaxSize().background(Color(0xEEFFFFFF)), contentAlignment = Alignment.Center) {

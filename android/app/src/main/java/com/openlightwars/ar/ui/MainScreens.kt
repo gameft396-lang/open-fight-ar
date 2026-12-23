@@ -899,7 +899,7 @@ private fun AboutDeveloperCard() {
             painter = painterResource(id = R.drawable.developer_photo),
             contentDescription = "Zobayer",
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(84.dp).clip(CircleShape),
+            modifier = Modifier.size(96.dp).clip(CircleShape).border(3.dp, Color(0xFF10B981), CircleShape),
         )
         Text("Zobayer", color = TextPrimary, fontWeight = FontWeight.Bold)
         Text("Founder & Developer", color = TextMuted, fontSize = 12.sp)
