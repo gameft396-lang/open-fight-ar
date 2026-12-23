@@ -1,0 +1,156 @@
+name: CI & Signed Android Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional release tag (e.g. v1.0.0) to publish a signed GitHub Release'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  web-and-worker:
+    name: Web PWA & Cloudflare Worker Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Restore binary assets from base64
+        run: bash scripts/restore-assets.sh
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install & build Web PWA
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - name: Install & typecheck Cloudflare Worker
+        working-directory: cloudflare
+        run: |
+          npm ci
+          npm run typecheck
+
+  android-build:
+    name: Android Unit Tests & Signed Release APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Restore binary assets from base64
+        run: bash scripts/restore-assets.sh
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Accept preinstalled Android SDK licenses
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+      - name: Resolve version & decode signing keystore
+        id: meta
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          DISPATCH_TAG: ${{ github.event.inputs.release_tag }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_NAME="${GITHUB_REF#refs/tags/}"
+            VER_NAME="${TAG_NAME#v}"
+          elif [[ -n "${DISPATCH_TAG}" ]]; then
+            TAG_NAME="${DISPATCH_TAG}"
+            VER_NAME="${DISPATCH_TAG#v}"
+          else
+            TAG_NAME=""
+            VER_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          if [[ -z "${KEYSTORE_B64}" ]]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set - APK will be debug-signed with a throwaway key and will NOT install as an update over a previous build. Set the signing secrets for stable auto-updates."
+          fi
+          if [[ -n "${KEYSTORE_B64}" ]]; then
+            echo "${KEYSTORE_B64}" | base64 -d > "${RUNNER_TEMP}/release.p12"
+            echo "keystore_path=${RUNNER_TEMP}/release.p12" >> "$GITHUB_OUTPUT"
+          else
+            echo "keystore_path=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run unit tests & build signed Release APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.meta.outputs.keystore_path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          ANDROID_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon
+      - name: Verify & package APK
+        id: pkg
+        run: |
+          APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
+          OUT_DIR="${RUNNER_TEMP}/apk-out"
+          mkdir -p "${OUT_DIR}"
+          OUT_NAME="Open-Fight-${{ steps.meta.outputs.version_name }}.apk"
+          cp "${APK_SRC}" "${OUT_DIR}/${OUT_NAME}"
+          APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)
+          if [[ -n "${APKSIGNER}" ]]; then
+            "${APKSIGNER}" verify --print-certs "${OUT_DIR}/${OUT_NAME}"
+          fi
+          echo "apk_path=${OUT_DIR}/${OUT_NAME}" >> "$GITHUB_OUTPUT"
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-fight-ar-apk
+          path: ${{ steps.pkg.outputs.apk_path }}
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release (auto-update source)
+    needs: [web-and-worker, android-build]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Restore binary assets from base64
+        run: bash scripts/restore-assets.sh
+      - name: Download signed APK
+        uses: actions/download-artifact@v4
+        with:
+          name: open-fight-ar-apk
+          path: dist-apk
+      - name: Resolve release tag
+        id: rel
+        env:
+          DISPATCH_TAG: ${{ github.event.inputs.release_tag }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          elif [[ -n "${DISPATCH_TAG}" ]]; then
+            echo "tag=${DISPATCH_TAG}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=v1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Create GitHub Release with Signed APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          name: Open Fight ${{ steps.rel.outputs.tag }}
+          generate_release_notes: true
+          files: dist-apk/*.apk
