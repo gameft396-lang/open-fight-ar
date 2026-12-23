@@ -1,0 +1,36 @@
+# Rust
+server/target/
+
+# Node / Web / Cloudflare
+web/node_modules/
+web/dist/
+cloudflare/node_modules/
+cloudflare/.wrangler/
+cloudflare/dist_check/
+
+# Android / Gradle
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+*.jks
+*.keystore
+keystore.properties
+
+# Secrets / Env
+.env
+.env.*
+.dev.vars
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
+
+# Restored binary assets (stored as *.b64, see scripts/restore-assets.sh)
+android/app/src/main/res/raw/*.ogg
+android/gradle/wrapper/gradle-wrapper.jar
+web/public/models/**/*.glb
+web/public/*.png
+docs/screenshots/*.png
+android/app/src/main/res/drawable-nodpi/developer_photo.png
