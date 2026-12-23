@@ -149,6 +149,7 @@ fun ArArenaScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val audio = remember { BlasterAudio(context) }
+    val glState = remember { GlSceneState() }
 
     // Enable fullscreen immersive mode + auto-rotate sensor orientation while in Arena
     DisposableEffect(Unit) {
@@ -600,52 +601,7 @@ fun ArArenaScreen(
                     val sy = cy - dy + bob
                     val r = ((if (d.isBoss) 92f else 56f) * (4.5f / d.distanceMeters)).coerceIn(28f, 125f)
 
-                    // glow + shadow
-                    drawCircle(d.color.copy(alpha = 0.22f), r * 1.5f, Offset(sx, sy))
-                    drawOval(Color.Black.copy(alpha = 0.35f), Offset(sx - r * 0.8f, sy + r * 1.15f), androidx.compose.ui.geometry.Size(r * 1.6f, r * 0.32f))
-                    // rotor arms + spinning rotors
-                    val spin = (nowMs % 360L) / 360f * 6.283f
-                    for (side in listOf(-1f, 1f)) {
-                        val rx = sx + side * r * 1.25f
-                        val ry = sy - r * 0.55f
-                        drawLine(Color(0xFF1E293B), Offset(sx, sy - r * 0.2f), Offset(rx, ry), r * 0.16f, StrokeCap.Round)
-                        drawCircle(Color(0xFF0F172A), r * 0.30f, Offset(rx, ry))
-                        for (k in 0..2) {
-                            val a = spin + k * 2.094f
-                            drawLine(d.color.copy(alpha = 0.85f), Offset(rx, ry),
-                                Offset(rx + cos(a) * r * 0.42f, ry + sin(a) * r * 0.14f), 5f, StrokeCap.Round)
-                        }
-                        drawCircle(d.color, r * 0.09f, Offset(rx, ry))
-                    }
-                    // body
-                    drawOval(
-                        brush = Brush.verticalGradient(listOf(Color(0xFF334155), Color(0xFF0B1220))),
-                        topLeft = Offset(sx - r, sy - r * 0.72f),
-                        size = androidx.compose.ui.geometry.Size(r * 2f, r * 1.44f),
-                    )
-                    drawOval(d.color, Offset(sx - r, sy - r * 0.72f), androidx.compose.ui.geometry.Size(r * 2f, r * 1.44f), style = Stroke(4f))
-                    // armour plates
-                    drawArc(d.color.copy(alpha = 0.5f), 200f, 140f, false, Offset(sx - r * 0.8f, sy - r * 0.6f), androidx.compose.ui.geometry.Size(r * 1.6f, r * 1.2f), style = Stroke(6f))
-                    // glowing eye
-                    drawCircle(d.color.copy(alpha = 0.35f), r * 0.42f, Offset(sx, sy))
-                    drawCircle(d.color, r * 0.26f, Offset(sx, sy))
-                    drawCircle(Color.White, r * 0.10f, Offset(sx - r * 0.07f, sy - r * 0.07f))
-                    drawCircle(Color(0xFF0F172A), r * 0.07f, Offset(sx, sy))
-                    // side lights
-                    drawCircle(beamColor, r * 0.08f, Offset(sx - r * 0.72f, sy + r * 0.25f))
-                    drawCircle(beamColor, r * 0.08f, Offset(sx + r * 0.72f, sy + r * 0.25f))
-                    if (d.isBoss) {
-                        for (k in -2..2) {
-                            val bx = sx + k * r * 0.34f
-                            val spike = Path().apply {
-                                moveTo(bx - r * 0.13f, sy - r * 0.62f)
-                                lineTo(bx, sy - r * 1.12f)
-                                lineTo(bx + r * 0.13f, sy - r * 0.62f)
-                                close()
-                            }
-                            drawPath(spike, Color(0xFFF59E0B))
-                        }
-                    }
+                    // 3D drone rendered by OpenGL layer; canvas keeps HP bar only
                     // HP bar
                     val barW = r * 2f
                     val hpFrac = (d.hp.toFloat() / d.maxHp).coerceIn(0f, 1f)
@@ -714,16 +670,25 @@ fun ArArenaScreen(
             }
         }
 
-        // First-person blaster viewmodel (realistic render, recoil kick)
-        Image(
-            painter = painterResource(id = R.drawable.ic_launcher_foreground),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .align(if (ads) Alignment.BottomCenter else Alignment.BottomEnd)
-                .offset(x = if (ads) 0.dp else 30.dp, y = (if (ads) 90 else 40).dp + (recoil * 14).dp)
-                .size(width = if (ads) 300.dp else 330.dp, height = if (ads) 300.dp else 330.dp)
-                .alpha(0.97f),
+        // Real 3D weapon + drone rendering (OpenGL, GLB models baked to assets)
+        glState.weaponFile = WEAPON_MODEL_FILES[weapon.id] ?: "zz_m4.ofm"
+        glState.ads = ads
+        glState.recoil = recoil
+        glState.yaw = yawRad
+        glState.pitch = pitchRad
+        val accent = parseHexColor(weapon.accent)
+        glState.accentR = accent.red; glState.accentG = accent.green; glState.accentB = accent.blue
+        glState.drones = if (mode == "solo") drones.map { d ->
+            floatArrayOf(
+                normalizeAngleRad(d.angleRad - yawRad),
+                d.pitchOffset - pitchRad,
+                (if (d.isBoss) 0.85f else 0.55f) * (3.2f / d.distanceMeters.coerceAtLeast(1f)),
+                d.id.hashCode().toFloat(),
+            )
+        } else emptyList()
+        AndroidView(
+            factory = { ctx -> createGl3dView(ctx, glState) },
+            modifier = Modifier.fillMaxSize(),
         )
 
         // Top HUD
