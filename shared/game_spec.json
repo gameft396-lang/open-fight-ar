@@ -1,0 +1,123 @@
+{
+  "version": "1.0.0",
+  "rules": {
+    "baseHealth": 500,
+    "maxPlayersFfa": 4,
+    "maxPlayersTeams": 6,
+    "squadCodeLength": 4,
+    "matchDurationSec": 180,
+    "respawnDelayMs": 3000,
+    "autoReloadOnEmpty": true,
+    "safety": {
+      "minAge": 18,
+      "speedLockMetersPerSec": 1.65,
+      "lowLightLumaThreshold": 38,
+      "personGuardMinConfidence": 0.55,
+      "clothingSimilarityThreshold": 0.52,
+      "clothingMemoryRetentionMs": 120000
+    }
+  },
+  "attachmentSlots": [
+    "optic",
+    "muzzle",
+    "barrel",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "grip",
+    "laser",
+    "perk"
+  ],
+  "attachments": [
+    { "id": "optic_holo", "slot": "optic", "name": "Cyan Holo Sight", "adsSpreadMult": 0.72, "adsZoom": 1.25 },
+    { "id": "optic_acog", "slot": "optic", "name": "Tactical 2.5x Optic", "adsSpreadMult": 0.58, "adsZoom": 1.65 },
+    { "id": "muzzle_comp", "slot": "muzzle", "name": "Vortex Compensator", "recoilMult": 0.80, "rangeMult": 1.04 },
+    { "id": "muzzle_supp", "slot": "muzzle", "name": "Phantom Suppressor", "recoilMult": 0.88, "rangeMult": 0.96 },
+    { "id": "barrel_heavy", "slot": "barrel", "name": "Fluted Heavy Barrel", "damageMult": 1.08, "rangeMult": 1.15 },
+    { "id": "barrel_short", "slot": "barrel", "name": "CQB Striker Barrel", "rpmMult": 1.08, "rangeMult": 0.90 },
+    { "id": "under_angled", "slot": "underbarrel", "name": "Angled Foregrip", "recoilMult": 0.85, "adsSpreadMult": 0.90 },
+    { "id": "under_bipod", "slot": "underbarrel", "name": "Stabilizer Pod", "recoilMult": 0.74, "adsSpreadMult": 0.82 },
+    { "id": "mag_ext", "slot": "magazine", "name": "Extended Cell Mag", "magMult": 1.35, "reloadMult": 1.12 },
+    { "id": "mag_fast", "slot": "magazine", "name": "Quick-Eject Mag", "magMult": 1.0, "reloadMult": 0.74 },
+    { "id": "stock_light", "slot": "stock", "name": "Ultralight Frame", "adsSpreadMult": 0.88, "recoilMult": 0.94 },
+    { "id": "stock_heavy", "slot": "stock", "name": "Recoil Anchor Stock", "recoilMult": 0.78, "adsSpreadMult": 0.92 },
+    { "id": "grip_tac", "slot": "grip", "name": "Textured Tac-Grip", "recoilMult": 0.90, "reloadMult": 0.94 },
+    { "id": "laser_ir", "slot": "laser", "name": "Pulse Beam Sight", "adsSpreadMult": 0.80, "rangeMult": 1.05 },
+    { "id": "perk_overclock", "slot": "perk", "name": "Capacitor Overclock", "damageMult": 1.06, "rpmMult": 1.05 }
+  ],
+  "throwables": [
+    { "id": "frag", "name": "Pulse Grenade", "damage": 240, "radiusMeters": 4.0, "cooldownMs": 14000, "effect": "damage" },
+    { "id": "flash", "name": "Flashbang", "damage": 25, "radiusMeters": 5.5, "cooldownMs": 16000, "effect": "blind_2800ms" },
+    { "id": "smoke", "name": "Smoke Screen", "damage": 0, "radiusMeters": 5.0, "cooldownMs": 18000, "effect": "obscure_6000ms" },
+    { "id": "cooldown_device", "name": "Cooldown Device", "damage": 0, "radiusMeters": 0.0, "cooldownMs": 15000, "effect": "instant_cooldown" }
+  ],
+  "skins": [
+    { "id": "skin_tactical", "name": "Tactical Slate", "rarity": "common", "primaryHex": "#1E293B", "secondaryHex": "#475569", "emissiveHex": "#38BDF8", "metalness": 0.55, "roughness": 0.42 },
+    { "id": "skin_cobalt", "name": "Cobalt Strike", "rarity": "rare", "primaryHex": "#0F172A", "secondaryHex": "#1D4ED8", "emissiveHex": "#22D3EE", "metalness": 0.68, "roughness": 0.30 },
+    { "id": "skin_carbon", "name": "Carbon Spec-Ops", "rarity": "rare", "primaryHex": "#090D16", "secondaryHex": "#27272A", "emissiveHex": "#34D399", "metalness": 0.75, "roughness": 0.28 },
+    { "id": "skin_neon", "name": "Neon Overcharge", "rarity": "epic", "primaryHex": "#1E1B4B", "secondaryHex": "#6D28D9", "emissiveHex": "#F472B6", "metalness": 0.72, "roughness": 0.22 },
+    { "id": "skin_crimson", "name": "Crimson Apex", "rarity": "epic", "primaryHex": "#2A0A12", "secondaryHex": "#991B1B", "emissiveHex": "#FB7185", "metalness": 0.78, "roughness": 0.24 },
+    { "id": "skin_gold", "name": "Founder's Gold", "rarity": "legendary", "primaryHex": "#1C1917", "secondaryHex": "#D97706", "emissiveHex": "#FACC15", "metalness": 0.92, "roughness": 0.16 }
+  ],
+  "supplyDrops": [
+    { "id": "drop_common", "name": "Standard Supply Crate", "rarity": "common", "xpCost": 150, "color": "#94A3B8", "guaranteedMinRarity": "common" },
+    { "id": "drop_rare", "name": "Tactical Drop Pod", "rarity": "rare", "xpCost": 350, "color": "#38BDF8", "guaranteedMinRarity": "rare" },
+    { "id": "drop_epic", "name": "Vanguard Spec-Drop", "rarity": "epic", "xpCost": 700, "color": "#A78BFA", "guaranteedMinRarity": "epic" },
+    { "id": "drop_legendary", "name": "Founder's Prime Vault", "rarity": "legendary", "xpCost": 1200, "color": "#FACC15", "guaranteedMinRarity": "legendary" }
+  ],
+  "weapons": [
+    { "id": "pistol_spark", "name": "Spark-9", "category": "pistol", "damage": 72, "rpm": 360, "magSize": 12, "reloadMs": 1200, "rangeMeters": 28, "recoil": 0.14, "spread": 0.018, "burst": 1, "fireMode": "semi", "unlockTier": 1, "accent": "#38BDF8" },
+    { "id": "pistol_viper", "name": "Viper Pulse", "category": "pistol", "damage": 54, "rpm": 620, "magSize": 18, "reloadMs": 1350, "rangeMeters": 24, "recoil": 0.18, "spread": 0.025, "burst": 1, "fireMode": "auto", "unlockTier": 4, "accent": "#22D3EE" },
+    { "id": "pistol_magnum", "name": "Cobalt .44", "category": "pistol", "damage": 145, "rpm": 140, "magSize": 6, "reloadMs": 1650, "rangeMeters": 36, "recoil": 0.36, "spread": 0.010, "burst": 1, "fireMode": "semi", "unlockTier": 9, "accent": "#FACC15" },
+    { "id": "pistol_triad", "name": "Triad Burst", "category": "pistol", "damage": 48, "rpm": 540, "magSize": 15, "reloadMs": 1300, "rangeMeters": 26, "recoil": 0.20, "spread": 0.020, "burst": 3, "fireMode": "burst", "unlockTier": 14, "accent": "#A78BFA" },
+    { "id": "pistol_ion", "name": "Ion Sting", "category": "pistol", "damage": 92, "rpm": 270, "magSize": 10, "reloadMs": 1250, "rangeMeters": 32, "recoil": 0.19, "spread": 0.012, "burst": 1, "fireMode": "semi", "unlockTier": 19, "accent": "#34D399" },
+
+    { "id": "smg_kestrel", "name": "Kestrel SMG", "category": "smg", "damage": 44, "rpm": 780, "magSize": 30, "reloadMs": 1550, "rangeMeters": 26, "recoil": 0.19, "spread": 0.028, "burst": 1, "fireMode": "auto", "unlockTier": 2, "accent": "#38BDF8" },
+    { "id": "smg_vector", "name": "Razor-V", "category": "smg", "damage": 38, "rpm": 960, "magSize": 32, "reloadMs": 1600, "rangeMeters": 22, "recoil": 0.22, "spread": 0.032, "burst": 1, "fireMode": "auto", "unlockTier": 7, "accent": "#2DD4BF" },
+    { "id": "smg_helix", "name": "Helix PDW", "category": "smg", "damage": 49, "rpm": 700, "magSize": 40, "reloadMs": 1800, "rangeMeters": 28, "recoil": 0.17, "spread": 0.024, "burst": 1, "fireMode": "auto", "unlockTier": 13, "accent": "#60A5FA" },
+    { "id": "smg_mirage", "name": "Mirage-X", "category": "smg", "damage": 52, "rpm": 740, "magSize": 28, "reloadMs": 1450, "rangeMeters": 30, "recoil": 0.16, "spread": 0.022, "burst": 1, "fireMode": "auto", "unlockTier": 22, "accent": "#F472B6" },
+
+    { "id": "rifle_caracal", "name": "Caracal AR", "category": "rifle", "damage": 68, "rpm": 640, "magSize": 30, "reloadMs": 1750, "rangeMeters": 48, "recoil": 0.21, "spread": 0.015, "burst": 1, "fireMode": "auto", "unlockTier": 50, "accent": "#FACC15" },
+    { "id": "rifle_vanguard", "name": "Vanguard M4", "category": "rifle", "damage": 62, "rpm": 660, "magSize": 30, "reloadMs": 1700, "rangeMeters": 44, "recoil": 0.19, "spread": 0.016, "burst": 1, "fireMode": "auto", "unlockTier": 1, "accent": "#38BDF8" },
+    { "id": "rifle_tempest", "name": "Tempest-47", "category": "rifle", "damage": 78, "rpm": 560, "magSize": 28, "reloadMs": 1900, "rangeMeters": 46, "recoil": 0.28, "spread": 0.018, "burst": 1, "fireMode": "auto", "unlockTier": 6, "accent": "#FB923C" },
+    { "id": "rifle_phantom", "name": "Spectre Bullpup", "category": "rifle", "damage": 58, "rpm": 720, "magSize": 32, "reloadMs": 1750, "rangeMeters": 42, "recoil": 0.17, "spread": 0.015, "burst": 1, "fireMode": "auto", "unlockTier": 11, "accent": "#A78BFA" },
+    { "id": "rifle_aurora", "name": "Aurora Pulse", "category": "rifle", "damage": 52, "rpm": 690, "magSize": 27, "reloadMs": 1650, "rangeMeters": 50, "recoil": 0.14, "spread": 0.011, "burst": 3, "fireMode": "burst", "unlockTier": 16, "accent": "#22D3EE" },
+    { "id": "rifle_scarab", "name": "Scarab-H", "category": "rifle", "damage": 88, "rpm": 490, "magSize": 20, "reloadMs": 1950, "rangeMeters": 54, "recoil": 0.30, "spread": 0.012, "burst": 1, "fireMode": "auto", "unlockTier": 21, "accent": "#FBBF24" },
+    { "id": "rifle_dmr_lynx", "name": "Lynx DMR", "category": "rifle", "damage": 132, "rpm": 240, "magSize": 14, "reloadMs": 1850, "rangeMeters": 68, "recoil": 0.34, "spread": 0.007, "burst": 1, "fireMode": "semi", "unlockTier": 26, "accent": "#34D399" },
+    { "id": "rifle_dmr_falcon", "name": "Falcon Scout", "category": "rifle", "damage": 155, "rpm": 190, "magSize": 10, "reloadMs": 1900, "rangeMeters": 75, "recoil": 0.38, "spread": 0.005, "burst": 1, "fireMode": "semi", "unlockTier": 32, "accent": "#60A5FA" },
+    { "id": "rifle_sniper_longbow", "name": "Longbow Rail", "category": "rifle", "damage": 310, "rpm": 55, "magSize": 5, "reloadMs": 2400, "rangeMeters": 95, "recoil": 0.55, "spread": 0.002, "burst": 1, "fireMode": "bolt", "unlockTier": 38, "accent": "#F43F5E" },
+
+    { "id": "shotgun_breacher", "name": "Breacher-12", "category": "shotgun", "damage": 36, "rpm": 95, "magSize": 6, "reloadMs": 2100, "rangeMeters": 14, "recoil": 0.48, "spread": 0.075, "burst": 8, "fireMode": "pump", "unlockTier": 3, "accent": "#FB923C" },
+    { "id": "shotgun_striker", "name": "Auto-Sweep", "category": "shotgun", "damage": 28, "rpm": 210, "magSize": 10, "reloadMs": 2250, "rangeMeters": 13, "recoil": 0.39, "spread": 0.085, "burst": 7, "fireMode": "auto", "unlockTier": 15, "accent": "#EF4444" },
+    { "id": "shotgun_slug", "name": "Goliath Slug", "category": "shotgun", "damage": 220, "rpm": 85, "magSize": 4, "reloadMs": 2200, "rangeMeters": 24, "recoil": 0.52, "spread": 0.015, "burst": 1, "fireMode": "pump", "unlockTier": 28, "accent": "#FACC15" },
+
+    { "id": "heavy_mammoth", "name": "Mammoth LMG", "category": "heavy", "damage": 66, "rpm": 620, "magSize": 75, "reloadMs": 3100, "rangeMeters": 52, "recoil": 0.27, "spread": 0.022, "burst": 1, "fireMode": "auto", "unlockTier": 24, "accent": "#F97316" },
+    { "id": "heavy_havoc", "name": "Havoc Launcher", "category": "heavy", "damage": 360, "rpm": 42, "magSize": 2, "reloadMs": 2900, "rangeMeters": 60, "recoil": 0.65, "spread": 0.010, "burst": 1, "fireMode": "launcher", "unlockTier": 42, "accent": "#EF4444" }
+  ],
+  "soloDrones": [
+    { "id": "drone_scout", "name": "Scout Drone", "hp": 120, "speed": 1.7, "fireIntervalMs": 2400, "damage": 35, "radius": 0.36, "score": 100, "color": "#38BDF8" },
+    { "id": "drone_striker", "name": "Striker Drone", "hp": 180, "speed": 2.2, "fireIntervalMs": 1700, "damage": 52, "radius": 0.40, "score": 160, "color": "#FB923C" },
+    { "id": "drone_shielder", "name": "Shielder Drone", "hp": 320, "speed": 1.2, "fireIntervalMs": 2200, "damage": 42, "radius": 0.48, "score": 240, "color": "#A78BFA" },
+    { "id": "drone_bomber", "name": "Bomber Drone", "hp": 150, "speed": 2.6, "fireIntervalMs": 1200, "damage": 90, "radius": 0.42, "score": 220, "color": "#EF4444" },
+    { "id": "drone_sniper", "name": "Sniper Drone", "hp": 140, "speed": 1.4, "fireIntervalMs": 2900, "damage": 110, "radius": 0.34, "score": 260, "color": "#FACC15" }
+  ],
+  "soloBosses": [
+    { "id": "boss_warden", "name": "Warden", "wave": 3, "hp": 950, "ability": "Orbital Barrier", "coreBonus": "shield_boost", "color": "#38BDF8" },
+    { "id": "boss_barrage", "name": "Barrage", "wave": 6, "hp": 1250, "ability": "Rapid Salvo", "coreBonus": "fire_rate_20", "color": "#FB923C" },
+    { "id": "boss_grenadier", "name": "Grenadier", "wave": 9, "hp": 1450, "ability": "Cluster Arc", "coreBonus": "explosive_rounds", "color": "#EF4444" },
+    { "id": "boss_hydra", "name": "Hydra", "wave": 12, "hp": 1750, "ability": "Split Swarm", "coreBonus": "vampiric_hit", "color": "#34D399" },
+    { "id": "boss_twins", "name": "Twins", "wave": 15, "hp": 2000, "ability": "Dual Flank", "coreBonus": "quick_reload", "color": "#A78BFA" },
+    { "id": "boss_shade", "name": "Shade", "wave": 18, "hp": 2300, "ability": "Phase Cloak", "coreBonus": "crit_overcharge", "color": "#818CF8" },
+    { "id": "boss_hoarder", "name": "Hoarder", "wave": 21, "hp": 2600, "ability": "Core Magnet", "coreBonus": "double_score", "color": "#FACC15" },
+    { "id": "boss_colossus", "name": "Colossus", "wave": 24, "hp": 3100, "ability": "Heavy Armor", "coreBonus": "max_hp_650", "color": "#F97316" },
+    { "id": "boss_phantom", "name": "Phantom", "wave": 27, "hp": 3400, "ability": "Blink Dash", "coreBonus": "zero_recoil", "color": "#EC4899" },
+    { "id": "boss_apex", "name": "Apex", "wave": 30, "hp": 3900, "ability": "Overcharge Pulse", "coreBonus": "damage_25", "color": "#22D3EE" },
+    { "id": "boss_overlord", "name": "Overlord", "wave": 33, "hp": 4600, "ability": "Omega Matrix", "coreBonus": "infinite_mag_10s", "color": "#F43F5E" }
+  ],
+  "tagCards": [
+    { "id": "card_shaka", "title": "SHAKA STRIKE", "subtitle": "Stay locked. Stay sharp.", "accent": "#38BDF8" },
+    { "id": "card_neon", "title": "OVERCHARGED", "subtitle": "Zero vests. Pure reflex.", "accent": "#FACC15" },
+    { "id": "card_apex", "title": "APEX HUNTER", "subtitle": "Your room. My arena.", "accent": "#F43F5E" },
+    { "id": "card_ghost", "title": "PHANTOM TAG", "subtitle": "Never saw the beam.", "accent": "#A78BFA" }
+  ]
+}

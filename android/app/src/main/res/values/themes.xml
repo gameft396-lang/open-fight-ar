@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OpenFight" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F1F5F9</item>
+        <item name="android:statusBarColor">#F1F5F9</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+    </style>
+</resources>

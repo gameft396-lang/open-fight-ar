@@ -1,0 +1,17 @@
+name = "open-fight-ar"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+[assets]
+directory = "../web/dist"
+binding = "ASSETS"
+
+[durable_objects]
+bindings = [
+  { name = "SQUAD_HUB", class_name = "SquadHubDO" },
+  { name = "LEADERBOARD", class_name = "LeaderboardDO" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SquadHubDO", "LeaderboardDO"]
