@@ -1,0 +1,12 @@
+name = "open-fight-server"
+main = "src/worker.js"
+compatibility_date = "2025-04-01"
+
+# Durable Objects on Workers FREE plan require SQLite-backed classes.
+[[durable_objects.bindings]]
+name = "ROOM_HUB"
+class_name = "RoomHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomHub"]
