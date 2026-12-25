@@ -530,13 +530,23 @@ namespace OpenFight
                     new Vector3(mp.x, mp.y, mp.z + 0.075f),
                     new Vector3(0.052f, 0.075f, 0.052f),
                     new Vector3(90f, 0, 0), dark);
+                for(int i=0;i<3;i++) Part(_gun, PrimitiveType.Cylinder, "AttSupRing"+i,
+                    new Vector3(mp.x, mp.y, mp.z+0.035f+i*0.045f),
+                    new Vector3(0.056f,0.006f,0.056f), new Vector3(90f,0,0), dark2);
+                Part(_gun, PrimitiveType.Cylinder, "AttSupCap",
+                    new Vector3(mp.x, mp.y, mp.z+0.152f),
+                    new Vector3(0.040f,0.004f,0.040f), new Vector3(90f,0,0), dark2);
                 _muzzle.localPosition = new Vector3(mp.x, mp.y, mp.z + 0.15f);
             }
-            if (WeaponCatalog.HasAttachment(w, "grip"))
+            if (WeaponCatalog.HasAttachment(w, "grip")) {
                 Part(_gun, PrimitiveType.Cube, "AttForegrip",
                     new Vector3(0, -0.085f, 0.24f),
                     new Vector3(0.04f, 0.11f, 0.05f),
                     new Vector3(12f, 0, 0), dark2);
+                for(int i=0;i<3;i++) Part(_gun, PrimitiveType.Cube, "AttGripRib"+i,
+                    new Vector3(0,-0.06f-i*0.03f,0.245f-i*0.006f),
+                    new Vector3(0.044f,0.008f,0.054f), new Vector3(12f,0,0), dark);
+            }
             if (WeaponCatalog.HasAttachment(w, "magazine") && _magazine != null)
                 Part(_magazine, PrimitiveType.Cube, "AttExtMag",
                     new Vector3(0, -0.19f, 0.015f),

@@ -46,8 +46,8 @@ namespace OpenFight.EditorTools
         public static void ExportGradle()
         {
             OpenFightProjectSetup.CreateSector2Scene();
-            PlayerSettings.bundleVersion = "3.1";
-            PlayerSettings.Android.bundleVersionCode = 22;
+            PlayerSettings.bundleVersion = "3.2";
+            PlayerSettings.Android.bundleVersionCode = 23;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
             EditorUserBuildSettings.exportAsGoogleAndroidProject = true;
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;

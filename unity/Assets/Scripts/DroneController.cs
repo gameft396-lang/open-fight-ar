@@ -307,6 +307,8 @@ namespace OpenFight
                             {
                                 m.SetTexture("_MainTex", armor);
                                 m.mainTextureScale = new Vector2(2f, 2f);
+                                if(m.HasProperty("_BumpMap")){ m.SetTexture("_BumpMap",armor); m.SetFloat("_BumpScale",0.6f); m.EnableKeyword("_NORMALMAP"); }
+                                if(m.HasProperty("_OcclusionMap")) m.SetTexture("_OcclusionMap",armor);
                             }
                             else m.color = new Color(0.045f, 0.05f, 0.06f, 1f);
                         }
@@ -314,6 +316,11 @@ namespace OpenFight
                         if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.35f);
                     }
                 _rotors = rotorList.ToArray();
+                // v23 LOD: full detail close, culled far (drone gameplay range)
+                var lod=model.AddComponent<LODGroup>();
+                var rends=model.GetComponentsInChildren<Renderer>(true);
+                lod.SetLODs(new[]{ new LOD(0.04f,rends), new LOD(0.0f,new Renderer[0]) });
+                lod.RecalculateBounds();
                 _eyeMat = Mat(new Color(0.25f,0.03f,0.03f),0.2f,0.4f,Danger*2.4f);
                 var anim = model.GetComponentInChildren<Animation>();
                 if (anim != null && anim.clip != null) anim.Play();

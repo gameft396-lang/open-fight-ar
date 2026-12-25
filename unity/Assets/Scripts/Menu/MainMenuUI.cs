@@ -173,9 +173,17 @@ namespace OpenFight.Menu
             bool changed = _current != name;
             _current = name;
             foreach (var kv in _panels) kv.Value.SetActive(kv.Key == name);
-            if (changed) Click();
+            if (changed) { Click(); if (_panels.TryGetValue(name, out var p)) StartCoroutine(PanelIn(p)); }
         }
 
+        private IEnumerator PanelIn(GameObject p){
+            var cg=p.GetComponent<CanvasGroup>() ?? p.AddComponent<CanvasGroup>();
+            float t0=Time.unscaledTime;
+            while(Time.unscaledTime-t0<DesignTokens.TransitionSec && p.activeSelf){
+                float k=(Time.unscaledTime-t0)/DesignTokens.TransitionSec;
+                cg.alpha=Mathf.Lerp(0.35f,1f,k); p.transform.localScale=Vector3.one*Mathf.Lerp(0.985f,1f,k);
+                yield return null; }
+            cg.alpha=1f; p.transform.localScale=Vector3.one; }
         private void Click() => PlayUi("Audio/premium_ui_click", "Audio/ui_click", 0.6f);
         private void Confirm() => PlayUi("Audio/premium_ui_confirm", "Audio/ui_click", 0.8f);
         private static void PlayUi(string premium, string fallback, float vol)

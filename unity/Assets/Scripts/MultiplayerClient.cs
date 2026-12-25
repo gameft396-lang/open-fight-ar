@@ -135,6 +135,7 @@ namespace OpenFight
                 while (_pending.Count > 0) SendFrame(_pending.Dequeue());
         }
 
+        private int _retries;
         private void Connect()
         {
             _running = true;
@@ -181,6 +182,9 @@ namespace OpenFight
             catch (Exception e)
             {
                 Debug.LogError("[OpenFight] MP connect failed: " + e.Message);
+                if (_retries < 2) { _retries++;
+                    _inbox.Enqueue("{\"type\":\"_status\",\"message\":\"RECONNECTING… ("+_retries+"/2)\"}");
+                    System.Threading.Thread.Sleep(1500); ConnectLoop(); return; }
                 _inbox.Enqueue("{\"type\":\"_failed\",\"message\":\"" +
                     Esc(e.Message) + "\"}");
             }
@@ -300,9 +304,10 @@ namespace OpenFight
                 switch (msg.type)
                 {
                     case "_connected":
-                        OnStatus?.Invoke("SERVER CONNECTED");
+                        _retries=0; OnStatus?.Invoke("SERVER CONNECTED");
                         Flush();
                         break;
+                    case "_status": OnStatus?.Invoke(msg.message); break;
                     case "_failed":
                         OnStatus?.Invoke("SERVER CONNECT FAILED — CHECK INTERNET");
                         break;
