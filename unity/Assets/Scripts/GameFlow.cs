@@ -148,6 +148,7 @@ namespace OpenFight
             if (_hud != null)
             {
                 _hud.StartMatch();
+                _hud.SetLeaderboardVisible(true); // v22
                 _hud.OnFirePressed -= OnMpFired;
                 _hud.OnFirePressed += OnMpFired;
             }
@@ -186,11 +187,21 @@ namespace OpenFight
         {
             var mp = MultiplayerClient.Instance;
             if (mp == null || _hud == null) return;
+            string an = NameOf(mp, attacker), tn = NameOf(mp, target);
+            _hud.AddKillFeed(an, tn); // v22 real server event
+            _hud.RefreshLeaderboard();
             if (attacker == mp.MyId) _hud.ShowKill(true, 100); // KILL + blood, person only
             else if (target == mp.MyId)
                 _menu?.ShowToast(Localization.IsBangla
                     ? "তুমি DOWN — ৩ সেকেন্ডে আবার আসবে"
                     : "YOU ARE DOWN — RESPAWN IN 3s");
+        }
+
+        private static string NameOf(MultiplayerClient mp, string id)
+        {
+            foreach (var pl in mp.Players)
+                if (pl.id == id && !string.IsNullOrEmpty(pl.name)) return pl.name;
+            return "PLAYER";
         }
 
         private void BuildVoiceButton()
@@ -231,8 +242,26 @@ namespace OpenFight
             trigger.triggers.Add(down); trigger.triggers.Add(up);
         }
 
+        private float _dynTimer, _dynScale = 1f;
         private void Update()
         {
+            // v22 dynamic resolution: only scales render buffer when fps
+            // drops below target (quality/art unchanged), recovers after.
+            _dynTimer += Time.unscaledDeltaTime;
+            if (_dynTimer > 1.5f && _playing)
+            {
+                _dynTimer = 0f;
+                float fps = 1f / Mathf.Max(0.001f, Time.smoothDeltaTime);
+                float target = PlayerPrefs.GetInt("of_fps", 60);
+                float want = fps < target * 0.78f ? 0.8f
+                           : fps < target * 0.9f ? 0.9f : 1f;
+                if (Mathf.Abs(want - _dynScale) > 0.01f)
+                {
+                    _dynScale = want;
+                    try { ScalableBufferManager.ResizeBuffers(want, want); }
+                    catch { /* unsupported: keep full res */ }
+                }
+            }
             if (_mpPlaying)
             {
                 _stateTimer += Time.deltaTime;
@@ -284,7 +313,7 @@ namespace OpenFight
             var gun = FindAnyObjectByType<GunViewmodel>();
             if (gun != null) gun.RefreshIfChanged();
             if (_hud == null) _hud = FindAnyObjectByType<HudPlaceholder>();
-            if (_hud != null) _hud.StartMatch();
+            if (_hud != null) { _hud.StartMatch(); _hud.SetLeaderboardVisible(false); }
             if (_solo == null) _solo = FindAnyObjectByType<SoloWaveManager>();
             if (_solo != null) _solo.BeginSolo();
             Debug.Log("[OpenFight] Solo started");

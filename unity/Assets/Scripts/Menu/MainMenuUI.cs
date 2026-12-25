@@ -580,21 +580,61 @@ namespace OpenFight.Menu
             ArtImg(panel.transform, GunArtName(w.Category),
                 new Vector2(0.42f, 0.52f), new Vector2(1080f, 430f));
 
-            // attachment chips
-            string[] slots = { L("OPTIC", "অপটিক"), L("SUPPRESSOR", "সাপ্রেসর"),
-                L("GRIP", "গ্রিপ"), L("MAGAZINE", "ম্যাগাজিন"), L("SKIN", "স্কিন") };
+            // v22 attachment chips: tap = equip/remove, saved per weapon,
+            // real gameplay effect (optic zoom / suppressor sound+flash /
+            // grip recoil / extended magazine). SKIN cycles owned skins.
+            string[] slots = { "optic", "suppressor", "grip", "magazine" };
+            string[] slotLabels = { L("OPTIC", "অপটিক"), L("SUPPRESSOR", "সাপ্রেসর"),
+                L("GRIP", "গ্রিপ"), L("MAGAZINE", "ম্যাগাজিন") };
+            string[] slotFx = { L("AIM ZOOM+", "AIM জুম+"),
+                L("QUIET SHOT", "শব্দ কম"), L("RECOIL-40%", "ঝাঁকি-40%"),
+                L("MAG +50%", "ম্যাগ +50%") };
             for (int i = 0; i < slots.Length; i++)
             {
-                int idx = i;
+                string slot = slots[i]; string lab = slotLabels[i];
+                bool on = WeaponCatalog.HasAttachment(w, slot);
                 var chip = Btn(panel.transform, "", new Vector2(0.155f + i * 0.133f, 0.175f),
-                    new Vector2(228f, 104f), Glass, InkSoft, 26,
-                    () => ShowToast(slots[idx] + L(" — COMING IN A LATER UPDATE",
-                        " — পরের আপডেটে আসবে")), false);
-                DrawIcon(chip.transform, i == 0 ? "cross" : i == 4 ? "store" : "gun",
-                    Cyan, new Vector2(0.5f, 0.66f), 46f);
-                Label(chip.transform, slots[i], 25, InkSoft,
-                    new Vector2(0.5f, 0.24f), new Vector2(228f, 38f));
+                    new Vector2(228f, 104f), on ? Orange : Glass, on ? Ink : InkSoft, 26,
+                    () =>
+                    {
+                        bool now = WeaponCatalog.ToggleAttachment(w, slot);
+                        Confirm();
+                        ShowToast(lab + (now ? L(" EQUIPPED", " বসানো হয়েছে")
+                                             : L(" REMOVED", " খোলা হয়েছে")));
+                        RebuildKeep("GunDetail");
+                    }, on);
+                DrawIcon(chip.transform, i == 0 ? "cross" : "gun",
+                    on ? Ink : Cyan, new Vector2(0.5f, 0.70f), 42f);
+                Label(chip.transform, lab, 24, on ? Ink : InkSoft,
+                    new Vector2(0.5f, 0.38f), new Vector2(228f, 34f));
+                Label(chip.transform, on ? L("ON • ", "চালু • ") + slotFx[i] : slotFx[i],
+                    20, on ? Ink : Cyan, new Vector2(0.5f, 0.14f),
+                    new Vector2(228f, 30f));
             }
+            var skinChip = Btn(panel.transform, "", new Vector2(0.155f + 4 * 0.133f, 0.175f),
+                new Vector2(228f, 104f), Glass, InkSoft, 26,
+                () =>
+                {
+                    int cur = StoreState.EquippedSkin;
+                    for (int k = 1; k <= StoreState.Skins.Length; k++)
+                    {
+                        int nxt = (cur + k) % StoreState.Skins.Length;
+                        if (StoreState.OwnsSkin(nxt))
+                        {
+                            StoreState.BuyOrEquipSkin(nxt);
+                            Confirm();
+                            ShowToast(L("SKIN: ", "স্কিন: ") +
+                                      StoreState.Skins[nxt].Name);
+                            RebuildKeep("GunDetail");
+                            return;
+                        }
+                    }
+                }, false);
+            DrawIcon(skinChip.transform, "store", Cyan, new Vector2(0.5f, 0.70f), 42f);
+            Label(skinChip.transform, L("SKIN", "স্কিন"), 24, InkSoft,
+                new Vector2(0.5f, 0.38f), new Vector2(228f, 34f));
+            Label(skinChip.transform, StoreState.Skins[StoreState.EquippedSkin].Name,
+                18, Cyan, new Vector2(0.5f, 0.14f), new Vector2(228f, 30f));
 
             // stats panel right
             var stats = GlassCard(panel.transform, new Vector2(0.855f, 0.52f),
@@ -607,8 +647,9 @@ namespace OpenFight.Menu
                 w.RangeMeters.ToString("0") + "m", 0.58f);
             StatRow(stats, L("FIRE RATE", "গতির হার"), w.Rpm / 960f,
                 w.Rpm.ToString(), 0.40f);
-            StatRow(stats, L("MAGAZINE", "ম্যাগাজিন"), w.MagSize / 75f,
-                w.MagSize.ToString(), 0.22f);
+            StatRow(stats, L("MAGAZINE", "ম্যাগাজিন"),
+                WeaponCatalog.EffectiveMag(w) / 112f,
+                WeaponCatalog.EffectiveMag(w).ToString(), 0.22f);
 
             bool equipped = w.Id == WeaponCatalog.EquippedId;
             Btn(panel.transform,
@@ -1586,11 +1627,20 @@ namespace OpenFight.Menu
 
             var mid = GlassCard(panel.transform, new Vector2(0.50f, 0.47f),
                 new Vector2(560f, 700f));
-            var av = Img(mid, "Avatar", _circle, Orange, new Vector2(0.5f, 0.72f),
-                new Vector2(220f, 220f));
-            av.raycastTarget = false;
-            Label(mid, "Z", 110, Ink, new Vector2(0.5f, 0.72f),
-                new Vector2(220f, 220f));
+            // v22: real owner photo (Resources/UI/gemini/owner_photo)
+            var ring = Img(mid, "AvatarRing", _circle, Orange,
+                new Vector2(0.5f, 0.72f), new Vector2(238f, 238f));
+            ring.raycastTarget = false;
+            var photo = ArtImg(mid, "owner_photo", new Vector2(0.5f, 0.72f),
+                new Vector2(222f, 222f));
+            if (photo == null)
+            {
+                var av = Img(mid, "Avatar", _circle, Orange,
+                    new Vector2(0.5f, 0.72f), new Vector2(220f, 220f));
+                av.raycastTarget = false;
+                Label(mid, "Z", 110, Ink, new Vector2(0.5f, 0.72f),
+                    new Vector2(220f, 220f));
+            }
             Label(mid, "ZOBAYER", 56, Ink, new Vector2(0.5f, 0.50f),
                 new Vector2(520f, 76f));
             Label(mid, L("FOUNDER & DEVELOPER", "প্রতিষ্ঠাতা ও ডেভেলপার"),

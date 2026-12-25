@@ -1,6 +1,6 @@
 {
-  "version": "3.0",
-  "versionCode": 21,
-  "apkUrl": "https://github.com/gameft396-lang/open-fight-ar/releases/download/v3.0/Open-Fight-Unity-v21.apk",
-  "notes": "QUICK PLAY public online match, Armored drone default, dark realistic graphics, person detection headshot KILL, voice chat"
+  "version": "3.1",
+  "versionCode": 22,
+  "apkUrl": "https://github.com/gameft396-lang/open-fight-ar/releases/download/v3.1/Open-Fight-Unity-v22.apk",
+  "notes": "Real attachments (optic/suppressor/grip/extended mag), multiplayer leaderboard + kill feed, About owner photo, darker armored drone, pooling + dynamic resolution optimization"
 }

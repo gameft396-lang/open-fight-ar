@@ -24,7 +24,7 @@ namespace OpenFight
         // PlayerSettings bundleVersionCode + package script each release.
         private const string VersionJsonUrl =
             "https://raw.githubusercontent.com/gameft396-lang/open-fight-ar/main/version.json";
-        public const int CurrentVersionCode = 21;
+        public const int CurrentVersionCode = 22;
 
         private GameObject _popup;
         private Text _message;

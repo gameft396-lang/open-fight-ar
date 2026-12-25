@@ -51,6 +51,13 @@ namespace OpenFight
         }
         private readonly System.Collections.Generic.List<Projectile> _projectiles =
             new System.Collections.Generic.List<Projectile>();
+        // v22 pooling: reuse bullet/casing objects + shared materials
+        // (no per-shot Instantiate/material alloc -> smoother Mali-G57)
+        private readonly System.Collections.Generic.Stack<GameObject> _bulletPool =
+            new System.Collections.Generic.Stack<GameObject>();
+        private readonly System.Collections.Generic.Stack<GameObject> _casingPool =
+            new System.Collections.Generic.Stack<GameObject>();
+        private Material _bulletMat, _trailMat, _casingMat;
 
         private static readonly Color Emerald = new Color(0.05f, 0.95f, 0.55f);
         private static readonly Color Cyan = new Color(0.1f, 0.85f, 1f);
@@ -125,7 +132,7 @@ namespace OpenFight
 
             BuildLights();
             BuildGun();
-            _builtSignature = WeaponCatalog.Equipped.Id + ":" + StoreState.EquippedSkin;
+            _builtSignature = Signature();
             BuildEffects();
             BuildAudio();
             SetLayerRecursive(_gunRoot.gameObject, GunLayer);
@@ -140,10 +147,14 @@ namespace OpenFight
             if (SystemInfo.supportsGyroscope) Input.gyro.enabled = true;
         }
 
+        private static string Signature() =>
+            WeaponCatalog.Equipped.Id + ":" + StoreState.EquippedSkin + ":" +
+            WeaponCatalog.AttachmentSignature(WeaponCatalog.Equipped);
+
         /// <summary>v15: rebuild when Gunsmith weapon or Store skin changed.</summary>
         public void RefreshIfChanged()
         {
-            string sig = WeaponCatalog.Equipped.Id + ":" + StoreState.EquippedSkin;
+            string sig = Signature();
             if (sig == _builtSignature || _gunRoot == null) return;
             Destroy(_gunRoot.gameObject);
             if (_sparks != null) Destroy(_sparks.gameObject);
@@ -245,7 +256,7 @@ namespace OpenFight
             // v7: Blender V2 modern gun (owner-approved design). Falls back
             // to the code-built gun below if the model fails to load.
             // v8: FBX gun invisible on phone (v7 video) — proven code gun used.
-            if (TryBuildPremiumGun()) return;
+            if (TryBuildPremiumGun()) { BuildAttachmentVisuals(); return; }
 
             // v15: equipped Store gun skin colours the whole viewmodel.
             var skin = StoreState.Skins[StoreState.EquippedSkin];
@@ -487,6 +498,50 @@ namespace OpenFight
             _muzzle = new GameObject("Muzzle").transform;
             _muzzle.SetParent(_gun, false);
             _muzzle.localPosition = new Vector3(0, 0.008f, 0.435f);
+            BuildAttachmentVisuals();
+        }
+
+        /// v22: visible attachments on the gun (scope / suppressor /
+        /// foregrip / extended magazine), dark tactical materials.
+        private void BuildAttachmentVisuals()
+        {
+            var w = WeaponCatalog.Equipped;
+            Material dark = Mat(new Color(0.05f, 0.055f, 0.065f), 0.55f, 0.45f);
+            Material dark2 = Mat(new Color(0.10f, 0.105f, 0.12f), 0.5f, 0.4f);
+            if (WeaponCatalog.HasAttachment(w, "optic"))
+            {
+                Part(_gun, PrimitiveType.Cylinder, "AttScope",
+                    new Vector3(0, 0.115f, 0.02f),
+                    new Vector3(0.045f, 0.085f, 0.045f),
+                    new Vector3(90f, 0, 0), dark);
+                Part(_gun, PrimitiveType.Cylinder, "AttScopeLens",
+                    new Vector3(0, 0.115f, 0.105f),
+                    new Vector3(0.036f, 0.004f, 0.036f), new Vector3(90f, 0, 0),
+                    Mat(new Color(0.02f, 0.10f, 0.16f), 0.8f, 0.9f,
+                        new Color(0.1f, 0.5f, 0.9f) * 0.8f));
+                Part(_gun, PrimitiveType.Cube, "AttScopeMount",
+                    new Vector3(0, 0.075f, 0.02f),
+                    new Vector3(0.03f, 0.035f, 0.05f), Vector3.zero, dark2);
+            }
+            if (WeaponCatalog.Suppressed(w) && _muzzle != null)
+            {
+                Vector3 mp = _muzzle.localPosition;
+                Part(_gun, PrimitiveType.Cylinder, "AttSuppressor",
+                    new Vector3(mp.x, mp.y, mp.z + 0.075f),
+                    new Vector3(0.052f, 0.075f, 0.052f),
+                    new Vector3(90f, 0, 0), dark);
+                _muzzle.localPosition = new Vector3(mp.x, mp.y, mp.z + 0.15f);
+            }
+            if (WeaponCatalog.HasAttachment(w, "grip"))
+                Part(_gun, PrimitiveType.Cube, "AttForegrip",
+                    new Vector3(0, -0.085f, 0.24f),
+                    new Vector3(0.04f, 0.11f, 0.05f),
+                    new Vector3(12f, 0, 0), dark2);
+            if (WeaponCatalog.HasAttachment(w, "magazine") && _magazine != null)
+                Part(_magazine, PrimitiveType.Cube, "AttExtMag",
+                    new Vector3(0, -0.19f, 0.015f),
+                    new Vector3(0.042f, 0.09f, 0.072f),
+                    new Vector3(8f, 0, 0), dark);
         }
 
 
@@ -823,13 +878,16 @@ namespace OpenFight
 
         private void OnFire()
         {
-            _recoil = Mathf.Min(1f, _recoil + (PlayerPrefs.GetInt("of_shake",1)==1 ? 0.85f : 0.35f));
+            _recoil = Mathf.Min(1f, _recoil + (PlayerPrefs.GetInt("of_shake",1)==1 ? 0.85f : 0.35f)
+                * WeaponCatalog.RecoilFactor(WeaponCatalog.Equipped)); // v22 grip
             _flashTimer = 0.055f;
             _flashStar.SetActive(PlayerPrefs.GetInt("of_muzzle",1)==1 && PlayerPrefs.GetInt("of_reduce_flash",0)!=1);
             _flashStar.transform.localEulerAngles = new Vector3(0, 0, Random.Range(0f, 360f));
             float s = Random.Range(0.85f, 1.25f);
-            _flashStar.transform.localScale = Vector3.one * s;
-            _flashLight.intensity = PlayerPrefs.GetInt("of_muzzle",1)==1 ? 2.6f : 0f;
+            bool supp = WeaponCatalog.Suppressed(WeaponCatalog.Equipped);
+            _flashStar.transform.localScale = Vector3.one * s * (supp ? 0.35f : 1f);
+            _flashLight.intensity = PlayerPrefs.GetInt("of_muzzle",1)==1
+                ? (supp ? 0.7f : 2.6f) : 0f; // v22 suppressor
 
             // Real bullet projectile: flies from muzzle to the crosshair
             // hit point; blood/spark effect + hit sound on arrival, so
@@ -858,36 +916,56 @@ namespace OpenFight
             }
 
             // Real gunshot sound only (no laser layer).
-            _audio.pitch = Random.Range(0.94f, 1.06f);
-            _audio.PlayOneShot(_shotClip, 0.95f);
+            bool supp2 = WeaponCatalog.Suppressed(WeaponCatalog.Equipped);
+            _audio.pitch = Random.Range(0.94f, 1.06f) * (supp2 ? 0.72f : 1f);
+            _audio.PlayOneShot(_shotClip, supp2 ? 0.42f : 0.95f); // v22 quieter
             if (SystemInfo.supportsVibration && PlayerPrefs.GetInt("of_vibration",1)==1) Handheld.Vibrate();
         }
 
+
+        private GameObject GetPooled(
+            System.Collections.Generic.Stack<GameObject> pool,
+            PrimitiveType type, string name)
+        {
+            while (pool.Count > 0)
+            {
+                var g = pool.Pop();
+                if (g != null) { g.SetActive(true); return g; }
+            }
+            var go = GameObject.CreatePrimitive(type);
+            var col = go.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+            go.name = name;
+            return go;
+        }
 
         private void SpawnProjectile(Vector3 target, bool droneHit, bool personHit = false)
         {
             if (_projectiles.Count > 28) return; // smooth on Tecno
             try
             {
-                var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                var col = go.GetComponent<Collider>();
-                if (col != null) Destroy(col);
-                go.name = "Bullet";
+                var go = GetPooled(_bulletPool, PrimitiveType.Capsule, "Bullet");
                 go.transform.position = _muzzle.position;
                 go.transform.localScale = new Vector3(0.014f, 0.045f, 0.014f);
                 go.transform.rotation = Quaternion.LookRotation(
                     (target - _muzzle.position).normalized) *
                     Quaternion.Euler(90f, 0f, 0f);
-                var mat = new Material(Shader.Find("Standard"));
-                mat.color = new Color(0.72f, 0.45f, 0.18f); // copper/brass bullet
-                mat.SetFloat("_Metallic", 0.9f);
-                mat.SetFloat("_Glossiness", 0.75f);
-                go.GetComponent<Renderer>().material = mat;
-                var trail = go.AddComponent<TrailRenderer>();
+                if (_bulletMat == null)
+                {
+                    _bulletMat = new Material(Shader.Find("Standard"));
+                    _bulletMat.color = new Color(0.72f, 0.45f, 0.18f);
+                    _bulletMat.SetFloat("_Metallic", 0.9f);
+                    _bulletMat.SetFloat("_Glossiness", 0.75f);
+                    _trailMat = new Material(Shader.Find("Sprites/Default"));
+                }
+                go.GetComponent<Renderer>().sharedMaterial = _bulletMat;
+                var trail = go.GetComponent<TrailRenderer>();
+                if (trail == null) trail = go.AddComponent<TrailRenderer>();
+                trail.Clear();
                 trail.time = PlayerPrefs.GetInt("of_effects",1)==1 ? 0.14f : 0.07f;
                 trail.startWidth = 0.008f;
                 trail.endWidth = 0.001f;
-                trail.material = new Material(Shader.Find("Sprites/Default"));
+                trail.sharedMaterial = _trailMat;
                 trail.startColor = new Color(1f, 0.82f, 0.55f, 0.55f);
                 trail.endColor = new Color(1f, 0.70f, 0.35f, 0f);
                 _projectiles.Add(new Projectile
@@ -906,18 +984,19 @@ namespace OpenFight
         {
             try
             {
-                var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                var col = go.GetComponent<Collider>();
-                if (col != null) Destroy(col);
-                go.name = "Casing";
+                var go = GetPooled(_casingPool, PrimitiveType.Cylinder, "Casing");
                 go.layer = GunLayer;
                 go.transform.position = _muzzle.position +
                     _gunRoot.right * 0.05f + Vector3.up * 0.03f;
                 go.transform.localScale = new Vector3(0.012f, 0.02f, 0.012f);
-                var m = new Material(Shader.Find("Standard"));
-                m.color = new Color(0.80f, 0.62f, 0.25f); // brass
-                m.SetFloat("_Metallic", 0.9f); m.SetFloat("_Glossiness", 0.8f);
-                go.GetComponent<Renderer>().material = m;
+                if (_casingMat == null)
+                {
+                    _casingMat = new Material(Shader.Find("Standard"));
+                    _casingMat.color = new Color(0.80f, 0.62f, 0.25f);
+                    _casingMat.SetFloat("_Metallic", 0.9f);
+                    _casingMat.SetFloat("_Glossiness", 0.8f);
+                }
+                go.GetComponent<Renderer>().sharedMaterial = _casingMat;
                 StartCoroutine(CasingFall(go.transform));
             }
             catch { /* casing is cosmetic */ }
@@ -935,7 +1014,12 @@ namespace OpenFight
                 t.Rotate(540f * dt, 320f * dt, 0f);
                 yield return null;
             }
-            if (t != null) Destroy(t.gameObject);
+            if (t != null)
+            {
+                t.gameObject.SetActive(false);
+                if (_casingPool.Count < 24) _casingPool.Push(t.gameObject);
+                else Destroy(t.gameObject);
+            }
         }
 
         private void UpdateProjectiles(float dt)
@@ -966,7 +1050,9 @@ namespace OpenFight
                     {
                         HitEffects.SpawnSparks(pr.target, 0.7f);
                     }
-                    Destroy(pr.body.gameObject);
+                    pr.body.gameObject.SetActive(false);
+                    if (_bulletPool.Count < 32) _bulletPool.Push(pr.body.gameObject);
+                    else Destroy(pr.body.gameObject);
                     _projectiles.RemoveAt(i);
                 }
             }
@@ -1041,7 +1127,8 @@ namespace OpenFight
                 -kick * 5.5f + _sway.y * 60f, _sway.x * 70f, kick * 1.2f);
 
             if (_viewCam != null)
-                _viewCam.fieldOfView = Mathf.Lerp(55f, 42f, aimEase);
+                _viewCam.fieldOfView = Mathf.Lerp(55f,
+                    WeaponCatalog.AimFov(WeaponCatalog.Equipped), aimEase); // v22 optic
 
             if (_flashTimer > 0f)
             {

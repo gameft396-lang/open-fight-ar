@@ -297,9 +297,21 @@ namespace OpenFight
                         if (m == null || !m.HasProperty("_Color")) continue;
                         string mn2 = m.name.ToLowerInvariant();
                         if (mn2.Contains("eye") || mn2.Contains("lens") || mn2.Contains("light") || mn2.Contains("emiss")) continue;
-                        m.color = new Color(0.085f, 0.09f, 0.105f, 1f);
-                        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.30f);
-                        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.38f);
+                        // v22 darker armored + premium armor texture
+                        m.color = new Color(0.16f, 0.17f, 0.20f, 1f);
+                        if (m.HasProperty("_MainTex"))
+                        {
+                            var armor = Resources.Load<Texture2D>(
+                                "Textures/premium_drone_armor");
+                            if (armor != null)
+                            {
+                                m.SetTexture("_MainTex", armor);
+                                m.mainTextureScale = new Vector2(2f, 2f);
+                            }
+                            else m.color = new Color(0.045f, 0.05f, 0.06f, 1f);
+                        }
+                        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.45f);
+                        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.35f);
                     }
                 _rotors = rotorList.ToArray();
                 _eyeMat = Mat(new Color(0.25f,0.03f,0.03f),0.2f,0.4f,Danger*2.4f);

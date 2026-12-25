@@ -67,6 +67,13 @@ namespace OpenFight
         private float _hitmarkerAlpha;
         private float _vignetteAlpha;
         private GameObject _gyroTextObject;
+        // v22 multiplayer leaderboard + kill feed (real server data only)
+        private GameObject _boardPanel;
+        private Text _boardText;
+        private Text _feedText;
+        private readonly System.Collections.Generic.List<string> _feed =
+            new System.Collections.Generic.List<string>();
+        private float _boardTimer;
         private GameObject _statusTextObject;
 
         // v19 Gemini palette: navy glass rgba(8,18,32,0.88), cyan, orange
@@ -128,6 +135,13 @@ namespace OpenFight
 
         private void Update()
         {
+            // v22: leaderboard refresh 2x/sec while shown (cheap, no allocs
+            // beyond the small sorted copy)
+            if (_boardPanel != null && _boardPanel.activeSelf)
+            {
+                _boardTimer -= Time.deltaTime;
+                if (_boardTimer <= 0f) { _boardTimer = 0.5f; RefreshLeaderboard(); }
+            }
             // v14: bullets ONLY while FIRE is physically held (auto/burst),
             // or once per press (semi/pump/bolt). No press = no bullet, ever.
             if (IsFireHeld && IsRunning && Time.time >= _nextShotTime)
@@ -213,6 +227,49 @@ namespace OpenFight
         }
 
         /// <summary>v14: person kill shows KILL + blood (caller); drone shows DRONE DOWN, no blood.</summary>
+        /// v22: show/hide multiplayer leaderboard.
+        public void SetLeaderboardVisible(bool on)
+        {
+            if (_boardPanel != null) _boardPanel.SetActive(on);
+            if (on) RefreshLeaderboard();
+            else { _feed.Clear(); if (_feedText != null) _feedText.text = ""; }
+        }
+
+        /// v22: real server players, sorted by score then kills.
+        public void RefreshLeaderboard()
+        {
+            var mp = MultiplayerClient.Instance;
+            if (_boardText == null || mp == null) return;
+            var players = new System.Collections.Generic.List<
+                MultiplayerClient.PlayerInfo>(mp.Players);
+            players.Sort((a, b) => b.score != a.score
+                ? b.score.CompareTo(a.score) : b.kills.CompareTo(a.kills));
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < players.Count && i < 6; i++)
+            {
+                var pl = players[i];
+                string nm = string.IsNullOrEmpty(pl.name) ? "PLAYER" : pl.name;
+                if (nm.Length > 12) nm = nm.Substring(0, 12);
+                string row = (i + 1) + ". " + nm + "  <color=#00E5FF>" +
+                    pl.score + "</color>  K" + pl.kills +
+                    (pl.alive ? "" : "  <color=#FF5544>DOWN</color>");
+                if (pl.id == mp.MyId)
+                    row = "<color=#FF7A00>" + row + "</color>";
+                sb.AppendLine(row);
+            }
+            _boardText.text = players.Count == 0
+                ? "Waiting for players..." : sb.ToString();
+        }
+
+        /// v22: kill feed line from real server down event.
+        public void AddKillFeed(string attackerName, string targetName)
+        {
+            _feed.Insert(0, "<color=#FF7A00>" + attackerName +
+                "</color>  ✕  " + targetName);
+            while (_feed.Count > 4) _feed.RemoveAt(_feed.Count - 1);
+            if (_feedText != null) _feedText.text = string.Join("\n", _feed);
+        }
+
         public void ShowKill(bool isPerson, int bonus)
         {
             if (_killText == null) return;
@@ -265,7 +322,7 @@ namespace OpenFight
         {
             ClosePause();
             OnFireUp();
-            magazineSize = WeaponCatalog.Equipped.MagSize;
+            magazineSize = WeaponCatalog.EffectiveMag(WeaponCatalog.Equipped); // v22 extended mag
             LastEnergyBonus = StoreState.ConsumeEnergyBonus();
             maxHealth = 500 + StoreState.PassHpBonus + LastEnergyBonus;
             Health = maxHealth; Ammo = magazineSize; Score = 0;
@@ -505,6 +562,29 @@ namespace OpenFight
             Button reloadButton = MakeCircleButton(root, "RELOAD", new Vector2(1f, 0f),
                 new Vector2(-445f, 335f), 140f, GlassSoft, Color.white, 30, null, Cyan);
             reloadButton.onClick.AddListener(RequestReload);
+
+            // ---- v22: multiplayer leaderboard (top-left, under radar) ----
+            Transform board = MakePanel(root, "Leaderboard", new Vector2(0f, 1f),
+                new Vector2(215f, -560f), new Vector2(390f, 300f), _panelGlassSprite);
+            _boardPanel = board.gameObject;
+            var boardTitle = MakeText(board, "BoardTitle", "LEADERBOARD", 30,
+                Orange, new Vector2(0.5f, 1f), new Vector2(0f, -12f),
+                TextAnchor.UpperCenter);
+            boardTitle.rectTransform.sizeDelta = new Vector2(370f, 42f);
+            _boardText = MakeText(board, "BoardRows", "", 27, Color.white,
+                new Vector2(0f, 1f), new Vector2(24f, -58f), TextAnchor.UpperLeft);
+            _boardText.rectTransform.sizeDelta = new Vector2(350f, 230f);
+            _boardText.supportRichText = true;
+            _boardPanel.SetActive(false);
+            // Kill feed top-right under pause
+            _feedText = MakeText(root, "KillFeed", "", 28, Color.white,
+                new Vector2(1f, 1f), new Vector2(-28f, -150f),
+                TextAnchor.UpperRight);
+            _feedText.rectTransform.sizeDelta = new Vector2(560f, 170f);
+            _feedText.supportRichText = true;
+            var feedShadow = _feedText.gameObject.AddComponent<Shadow>();
+            feedShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            feedShadow.effectDistance = new Vector2(2f, -2f);
 
             // ---- Pause overlay (built last, sits on top; hidden) ----
             BuildPauseOverlay(root);

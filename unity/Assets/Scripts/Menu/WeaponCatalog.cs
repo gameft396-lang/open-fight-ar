@@ -53,5 +53,35 @@ namespace OpenFight.Menu
             set { PlayerPrefs.SetString("of_weapon", value); PlayerPrefs.Save(); }
         }
         public static WeaponDef Equipped => All.Find(w => w.Id == EquippedId) ?? All[9];
+
+        // ---- v22 real attachments (per weapon, saved) ----
+        public static readonly string[] AttachmentSlots =
+            { "optic", "suppressor", "grip", "magazine" };
+        public static bool HasAttachment(WeaponDef w, string slot) =>
+            w != null && PlayerPrefs.GetInt("of_att_" + w.Id + "_" + slot, 0) == 1;
+        public static bool ToggleAttachment(WeaponDef w, string slot)
+        {
+            bool on = !HasAttachment(w, slot);
+            PlayerPrefs.SetInt("of_att_" + w.Id + "_" + slot, on ? 1 : 0);
+            PlayerPrefs.Save();
+            return on;
+        }
+        public static string AttachmentSignature(WeaponDef w)
+        {
+            string s = "";
+            foreach (var slot in AttachmentSlots) s += HasAttachment(w, slot) ? "1" : "0";
+            return s;
+        }
+        /// Extended magazine: +50% rounds (rounded up).
+        public static int EffectiveMag(WeaponDef w) =>
+            HasAttachment(w, "magazine")
+                ? w.MagSize + Mathf.CeilToInt(w.MagSize * 0.5f) : w.MagSize;
+        /// Optic: deeper AIM zoom.
+        public static float AimFov(WeaponDef w) =>
+            HasAttachment(w, "optic") ? 33f : 42f;
+        /// Vertical grip: 40% less recoil kick.
+        public static float RecoilFactor(WeaponDef w) =>
+            HasAttachment(w, "grip") ? 0.6f : 1f;
+        public static bool Suppressed(WeaponDef w) => HasAttachment(w, "suppressor");
     }
 }
